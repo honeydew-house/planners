@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-8g7W/XUWnHXHLb9xVDAPZTvNcGmx4uQTG/NcHezqLQ0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-j6VHBjQ+FCamjr/JeIxRB1/3ihLAn124ri5A1Gx/fkg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Family planners</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -57,6 +57,7 @@ ol{margin:0;padding-left:1.4em}li{padding:3px 0}h3{margin:0;font-size:16px;font-
 </div>
 <form id="ask" hidden>
 <h2>This phone needs your family link</h2>
+<p id="icon" hidden><b>Already have the planner icon on this phone?</b> Open it from there.</p>
 <p>These planners belong to one family. Open the link you were sent, or paste it here.</p>
 <label>Family link<input id="link" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
 <p id="msg" role="alert"></p>
@@ -91,7 +92,9 @@ function draw(c){
   $('#wait').hidden=true;$('#open').hidden=$('#more').hidden=!open;$('#ask').hidden=open;
   if(c.state==='refused')$('#msg').textContent='The family link on this phone does not work any more. Ask for the new one.';
   // someone who already opened this from the icon does not need to be told how to make one
-  $('#tip').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const icon=$('#tip').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  // Safari forgets the link after seven days without a visit, the icon keeps it. (A link that was changed is also the old one in the icon)
+  $('#icon').hidden=!phone||icon||c.state!=='none';
   if(phone)$(phone==='iphone'?'#android':'#iphone').hidden=true;
 }
 F.opened().then(draw);
