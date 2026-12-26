@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-r0VO0M4uTOwXHG9yi36Rn9IT3cLYDJu/VJgIXGRBGcc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Home upkeep planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planners">
+<meta name="theme-color" content="#0b1b52">
+<link rel="icon" href="../icon-192.png?v=86ac004d">
+<link rel="apple-touch-icon" href="../icon-180.png?v=69a7153b">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f0,#101a33);--card:light-dark(#fff,#1a2747);--ink:light-dark(#1b2447,#f3ecea);--soft:light-dark(#5a6280,#b3bad2);--line:light-dark(#ecd3cd,#33426b);--navy:#0b1b52;--red:light-dark(#c23a2b,#ff8d7c);--redbg:light-dark(#c23a2b,#b5382a);--warn:light-dark(#ffe3a8,#4d3b12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+header{background:#011855;height:clamp(130px,22vw,220px);position:relative;overflow:hidden;display:grid;place-items:center}
+header i{position:absolute;inset:0 auto 0 0;width:min(27%,338px);-webkit-mask:linear-gradient(90deg,#000 72%,#0000);mask:linear-gradient(90deg,#000 72%,#0000);background:url(header.jpg?v=0e4e76c8) left center/auto 100% no-repeat}
+header i+i{left:auto;right:0;transform:scaleX(-1)}
+h1,h2{font-family:Rye,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{position:relative;color:#fff3d6;font-size:clamp(30px,5.4vw,52px);text-align:center;max-width:46vw;overflow-wrap:normal;text-shadow:0 0 14px #011855,0 0 26px #011855,0 2px 4px #011855}
+h2{font-size:26px}h3{margin:0;font-size:18px;font-weight:600;line-height:1.25}
+h2:focus{outline:none}
+p{margin:0}
+nav{position:sticky;top:0;z-index:3;background:var(--navy);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}nav[hidden]{display:none}
+nav a{color:#fff;text-decoration:none;text-align:center;padding:12px 2px;min-height:48px;font-weight:500;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:#f0a9a3;background:#1c2f70}
+nav a:focus-visible{outline-offset:-4px}
+main{max-width:1160px;margin:auto;padding:20px 16px 90px}
+main a{color:inherit;text-underline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+button,.btn{font:inherit;font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.go,main a.go{background:var(--redbg);border-color:var(--redbg);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #4b8fe0;outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+textarea{min-height:130px;resize:vertical}::placeholder{color:var(--soft);opacity:1}
+label.f{display:grid;gap:4px;font-weight:500}.soft{color:var(--soft)}.sm{font-size:14px}
+.cols{columns:320px 3;column-gap:28px;margin-top:14px}
+section.a{break-inside:avoid;margin-bottom:22px}
+section.a h3,.sec h3{border-bottom:2px solid var(--line);padding-bottom:6px}
+.sec{margin-top:24px;scroll-margin-top:64px}.sec>p{margin-top:8px}
+.tick{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);min-height:44px;cursor:pointer}
+.tick>span{flex:1}
+.tick input[type=checkbox]{appearance:none;flex:none;width:24px;min-height:24px;height:24px;padding:0;border-radius:7px;border:2px solid var(--soft);margin:0;cursor:pointer}
+.tick input[type=checkbox]:checked{background:var(--redbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--redbg)}
+.radio{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 0;cursor:pointer}
+.radio input{flex:none;width:24px;height:24px;min-height:24px;padding:0;margin:0;accent-color:var(--redbg)}
+.radio>span{flex:1}
+.note{background:var(--warn);border-radius:12px;padding:10px 14px;margin-top:12px}
+.two{display:grid;gap:26px;margin-top:18px}@media(min-width:760px){.two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.two section+section{margin-top:22px}
+ul,ol{padding-left:1.4em;margin:8px 0 0}li{padding:5px 0}
+form{display:grid;gap:16px;max-width:720px;margin-top:16px}
+#homeform{display:block}#homeform>*+*{margin-top:16px}
+/* ticks that are not saved yet: the Save button stays in sight at the bottom of the screen */
+.stick{position:sticky;bottom:var(--strip,0px);z-index:2;background:var(--bg);border-top:2px solid var(--line);padding:10px 0}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600}
+.grid{display:grid;column-gap:28px;grid-template-columns:repeat(auto-fill,minmax(max(min(100%,280px),40%),1fr))}
+.months{display:grid;column-gap:18px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.mini{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.mini input{width:84px}.mini select{width:auto}
+details{margin-top:18px}summary{cursor:pointer;padding:10px 0;min-height:44px;font-weight:600;width:max-content;max-width:100%}
+/* one job in a list: the round button, the words, and what else can be done */
+.jobs{display:grid;column-gap:36px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))}
+.jr{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);min-height:62px}
+.jr>div:not(.acts){flex:1}.name{font-weight:600;line-height:1.25;display:inline-block;padding:3px 0;position:relative}.name::after{content:"";position:absolute;inset:-10px 0}/* easier to hit with a finger */
+.lk{display:inline-block;padding:10px 0}li>.lk{display:block}/* so the bullet stays beside the first line */
+.jr.ask{flex-wrap:wrap}.jr.ask>div:not(.acts){flex:1 1 200px}.acts{display:flex;gap:8px}
+.chk{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--soft);color:var(--soft)}
+.chk svg{width:22px;height:22px}@media(hover:hover){.chk:hover{background:var(--redbg);border-color:var(--redbg);color:#fff}}
+.tag{display:inline-block;border-radius:8px;padding:0 8px;background:var(--line);color:var(--ink);font-size:13px;line-height:1.6}
+.yr{display:flex;gap:10px;justify-content:space-between;align-items:center;min-height:44px;padding:6px 0;border-bottom:1px solid var(--line)}
+.yr>span{flex:none}.yr>div{flex:1}.yr svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.log{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.log>div:first-child{flex:1 1 190px}
+.fact{display:grid;gap:6px;padding:10px 0}
+dialog{width:min(560px,100vw - 20px);max-height:88dvh;overflow-y:auto;border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:18px}dialog::backdrop{background:#0009}
+dialog .pick{display:grid;gap:10px;margin-top:14px}dialog .pick button{justify-content:space-between;width:100%}
+#dlgmsg:empty,#formmsg:empty{display:none}#dlgmsg,#formmsg{color:var(--red);font-weight:500;scroll-margin-top:70px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6f82c4;border-radius:14px;padding:8px 10px 8px 18px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;z-index:9;width:max-content;max-width:94vw}#toast[hidden]{display:none}
+#saving{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--warn);text-align:center;font-weight:500;padding:10px 14px}#saving:not([hidden])+#toast{bottom:76px}
+@media(max-width:420px){nav a{font-size:15px}.jr{gap:10px}}
+</style>
+<style>#allp{display:flex;align-items:center;min-height:44px;padding:0 16px;background:#0b1b52;color:#fff3d6;font:500 15px/1.3 Fredoka,system-ui,sans-serif;text-decoration:none}#allp:focus-visible{outline:3px solid #4b8fe0;outline-offset:-3px}.instore #allp{display:none}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}</style>
+</head>
+<body>
+<a id="allp" href="../">‹ All planners</a>
+<header><i></i><i></i><h1>Home upkeep planner</h1></header>
+<nav aria-label="Pages" hidden><a href="#now">Now</a><a href="#year">The year</a><a href="#jobs">All jobs</a><a href="#home">Our home</a></nav>
+<main id="main"><p>Opening your planner…</p></main>
+<dialog id="dlg" aria-label="Later"></dialog>
+<p id="saving" role="status" hidden></p>
+<div id="toast" role="status" hidden></div>
+<script src="../family-db.js?v=930913d6"></script>
+<script src="plan.js?v=2931d054"></script>
+<script src="jobs.js?v=a2035975"></script>
+<script>
+{
+const $=s=>document.querySelector(s),main=$('#main'),nav=$('nav'),dlg=$('#dlg'),toastEl=$('#toast');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>Plan.iso(new Date()); // the phone's own date, worked out fresh every time
+const count=(n,one,many)=>n+' '+(n===1?one:many||one+'s');
+const dollars=n=>'$'+n.toLocaleString('en-CA',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const lower=s=>s.charAt(0).toLowerCase()+s.slice(1);
+const longDay=d=>dayText(d,'0000-00-00'); // a day with its year always written
+const AREAS=['Fire and safety','Little one','Water and drains','Heating and air','Outside','Kitchen and laundry','Our own jobs'];
+const WHO={pro:'Book a professional',handy:'Some handiwork'};
+const DEPTHS=['','The essentials: safety, and things that get expensive.','Also what\u2019s worth doing.','Everything.'];
+const FACTS=[['filter','Furnace filter size','Printed on the edge of the filter.'],['water','Where the main water valve is','Which room, and where to look.'],['power','Where the electrical panel is','Which room, and where to look.'],
+  ['gas','Where the gas shut-off is','Usually near the meter.'],['tank','Hot water tank rented from','The company and its phone number.'],['heating','Heating company','Name and phone number.'],
+  ['plumber','Plumber','Name and phone number.'],['electrician','Electrician','Name and phone number.'],['insurance','Insurance company','Name, phone number and policy number.']];
+const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* things remembered on this phone or computer only; the page works the same if that memory is missing */
+const mem={get(k){try{return JSON.parse(localStorage.getItem('upkeep-'+k))}catch{return null}},set(k,v){try{v?localStorage.setItem('upkeep-'+k,JSON.stringify(v)):localStorage.removeItem('upkeep-'+k)}catch{}}};
+
+/* Everything someone may be in the middle of. It is drawn from here, so a redraw never loses it, and it is handed on when the page is updated.
+   q: the search words. form: ticks changed in the home form but not saved. typed: notes and blanks being typed, {t: the text, base: what was stored when the typing began}.
+   iv: the "change how often" boxes. nf: a new line for Good to know. draft: the open form of an own job. more: how much of the record is shown. */
+let ui={q:'',form:{has:{}},typed:{},iv:null,nf:{label:'',text:''},draft:null,more:30};
+let ready=0,lost=false,shown='',html='',drawnDay='',confirmDel='',delTimer=0,delTap=0,dones={};
+
+/* ---------- saving ----------
+   srv is the last thing the database told us. pend holds changes made here that are still being saved.
+   What is on screen (data) is always srv with pend laid over it, so a change shows at once, news from the other
+   phone never wipes it out, and a change that fails to save simply drops away.
+   One change is {c: collection, id, fn}. fn gets the newest copy of the document (or undefined) and returns the whole new
+   one, null to delete it, or undefined to leave it alone. When it is written, was and val keep the old and the new copy for Undo.
+   fresh: true marks a document with a brand-new id, so there is nothing to read first. */
+const NAMES=['home','state','log','own','facts'];
+const blank=()=>Object.fromEntries(NAMES.map(c=>[c,{}]));
+let db=null,srv=blank(),got={},data=blank(),pend=[],chain=Promise.resolve(),busy=null;
+const put=(t,o,v)=>{if(v===null)delete t[o.c][o.id];else if(v!==undefined)t[o.c][o.id]=v};
+function rebuild(){const t=Object.fromEntries(NAMES.map(c=>[c,{...srv[c]}]));pend.forEach(o=>put(t,o,'val'in o?o.val:o.fn(t[o.c][o.id])));data=t}
+const store=(o,v,was)=>{const d=db.doc(o.c+'/'+o.id);return d.change&&(o.c==='state'||was&&v&&o.c!=='facts')?d.change(was||{},v||{},o.c==='home'?['has','first']:[],/own|log/.test(o.c),o.tied):v===null?d.delete():d.set(v)}; // change: only the family site has it. It sends no more than what is different, and never deletes a whole job record: the other phone may have written a note in it. An empty one counts as none. An own job or a line of the record is changed only while it is still there. tied: when a line of the record gets another day, the day in the job goes with it: both are saved or neither is
+/* A save replaces the whole document, and news from the other phone can be half a minute behind. So the document is read
+   again just before it is written, and the change is made to that copy. */
+async function write(ops){
+  const done=[];
+  try{for(const o of ops){
+    if(!o.fresh){const s=await db.doc(o.c+'/'+o.id).get();if(!s.metadata?.fromCache)put(srv,o,s.exists&&Object.keys(s.data()).length?s.data():null)}
+    const was=srv[o.c][o.id]??null,v=o.fn(was??undefined);
+    if(v===undefined||v===null&&!was)continue;
+    o.was=was;o.val=v;o.heard=false;busy=o; // val is set first: the database shows the page its own write at once, and the change must not be counted twice
+    await store(o,v,was);done.push(o);if(!o.heard)put(srv,o,v); // when news about it came in the meantime, that news is the newest
+  }}catch(e){ // some of it was saved and the rest was refused: put the first part back, as well as we can
+    busy=null;for(const o of ops)if(!done.includes(o))delete o.val;
+    for(const o of done.reverse()){try{await store(o,o.was,o.val);put(srv,o,o.was)}catch{}delete o.val}
+    throw e;
+  }finally{busy=null}
+}
+/* a steady line for as long as something is not saved yet, counted from the moment the oldest change was made */
+let starts=[],barTimer=0;
+function bar(){
+  const e=$('#saving'),ms=starts.length?performance.now()-starts[0].at:0;clearTimeout(barTimer);
+  if(ms<1000)e.hidden=true;
+  else{const t='Not saved yet: '+count(starts.length,'change')+'. '+(ms<8000?'Keep this page open.':'Check your connection, and keep this page open.');if(e.textContent!==t)e.textContent=t;e.hidden=false}
+  if(starts.length&&ms<8000)barTimer=setTimeout(bar,(ms<1000?1000:8000)-ms+5);
+}
+let saveError='';
+function save(fn){
+  if(!db){toast(saveError='Not saved. Open your family link first.');return Promise.resolve(false)}
+  return chain=chain.then(async()=>{
+    // the database has no "not allowed" code: someone who may only look is refused with invalid_argument
+    try{await fn();return true}catch(e){toast(saveError='That did not save. '+(e?.code==='invalid_argument'?'Your family link does not work any more. Ask for the new one.':'Check your connection and try again.'));return false}
+  });
+}
+function change(ops){
+  const mine={at:performance.now()};starts.push(mine);bar();
+  pend.push(...ops);rebuild();draw();
+  return save(()=>write(ops)).then(ok=>{starts=starts.filter(x=>x!==mine);bar();pend=pend.filter(o=>!ops.includes(o));rebuild();draw();return ok});
+}
+const plain=v=>v&&typeof v==='object'&&!Array.isArray(v)?'{'+Object.keys(v).sort().map(k=>k+':'+plain(v[k]))+'}':JSON.stringify(v); // the same whatever order the fields are in
+const same=(a,b)=>plain(a)===plain(b);
+const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* Undo: the exact old document. If someone changed another part of it in the meantime (a note, say), that part is kept.
+   What the home has and the first days are lists inside one document, so those are compared entry by entry. */
+function revert(c,was,val,cur){
+  if(same(cur??null,val))return was;
+  if(!cur||!val)return undefined;
+  if(!was&&c!=='state')return null;
+  const mix=(was,val,cur)=>{const out={};
+    for(const k of new Set([...Object.keys(was||{}),...Object.keys(cur)])){const v=same(cur[k],val[k])?was?.[k]:isMap(cur[k])&&isMap(val[k])?mix(was?.[k],val[k],cur[k]):cur[k];if(v!==undefined)out[k]=v}
+    return out};
+  const out=mix(was,val,cur);
+  return Object.keys(out).length?out:null;
+}
+/* seen: the records as they were when the change was made. Work written down since then still counts after the Undo. */
+const undoOps=(ops,seen)=>ops.filter(o=>'val'in o).reverse().map(o=>({c:o.c,id:o.id,fn:cur=>{
+  const v=revert(o.c,o.was,o.val,cur),job=o.c==='state'&&v!==undefined&&findJob(o.id);if(!job)return v;
+  const days=logs(job.id).filter(e=>isNews(seen,e)&&!ops.some(x=>x.c==='log'&&x.id===e.id)).map(e=>e.day);
+  return days.length?recount(job,v,days,view(job).first):v;
+}}));
+/* do it, then say so with an Undo button. msg can be a function, worked out after the change */
+const act=(ops,msg,extra)=>{const seen=data.log;return change(ops).then(ok=>{if(ok)toast(typeof msg==='function'?msg():msg,()=>change(undoOps(ops,seen)),extra);return ok})};
+
+/* The message bar. When a button was worked from the keyboard (keys), the keyboard moves to Undo, and goes back when the bar closes. */
+let undo=null,second=null,keys=false,back=null,spot={at:-1e4};
+/* An open keyboard lies over the bottom of the page on a phone, and the bar with it. While it is open the bar stands at the top of what can be seen */
+{const v=window.visualViewport,f=()=>{toastEl.style.cssText=document.documentElement.clientHeight-v.height>120?'bottom:auto;top:'+(v.offsetTop+8)+'px':''};if(v)for(const e of['resize','scroll'])v.addEventListener(e,f)}
+function toast(t,fn,extra){
+  const inside=toastEl.contains(document.activeElement);
+  toastEl.innerHTML='<span>'+esc(String(t).trim())+'</span>'+(fn?'<button id="undo">Undo</button>':'')+(extra?`<button id="second">${esc(extra.label)}</button>`:'');
+  undo=fn;second=extra?.run;toastEl.hidden=false;clearTimeout(toast.t);
+  const end=()=>{if(toastEl.contains(document.activeElement))toast.t=setTimeout(end,1000);else hideToast()}; // it stays while someone is on it
+  toast.t=setTimeout(end,fn?10000:5000);
+  if(!inside)back=null;
+  if(fn&&keys&&!dlg.open&&!document.activeElement?.matches('input,textarea,select')){if(!inside)back=document.activeElement;$('#undo').focus()}
+  else if(inside)leaveToast();
+}
+const leaveToast=()=>(back&&main.contains(back)?back:$('#main h2'))?.focus({preventScroll:true});
+function hideToast(){
+  const inside=toastEl.contains(document.activeElement);clearTimeout(toast.t);
+  spot={at:performance.now(),box:toastEl.getBoundingClientRect()};toastEl.hidden=true;undo=second=null;if(inside)leaveToast();
+}
+const issued=new Set;
+function newId(p){let id;do id=p+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0');while(issued.has(id));issued.add(id);return id}
+
+/* ---------- jobs ---------- */
+const HOME=()=>data.home.main;
+const ownJobs=()=>Object.entries(data.own).map(([id,v])=>({...v,id,own:true,name:String(v.name||'Our job'),area:AREAS[6],steps:Array.isArray(v.steps)?v.steps:[],months:v.months||[]})).sort((a,b)=>(a.at||0)-(b.at||0)||(a.id<b.id?-1:1));
+const allJobs=()=>[...JOBS,...ownJobs()];
+const findJob=id=>allJobs().find(j=>j.id===id);
+const applies=j=>!!j.own||Plan.applies(j,HOME().has,HOME().depth);
+/* a job with everything the page needs to know about it. st can be given to look at a state that is not saved */
+function view(job,st=data.state[job.id]||{}){
+  const t=today(),f=job.own?job.first:(HOME().first||{})[job.id],first=Plan.valid(f)?f:t;let nx=Plan.next(job,st,t,first);
+  // Plan.next only honours a put-off day that is after the due day. A job that is on the Now page but not late yet is put off here.
+  if(['overdue','week','month'].includes(nx.group)&&Plan.valid(st.snooze)&&st.snooze>t)nx={...nx,group:'snoozed',snoozed:st.snooze};
+  return {job,st,first,nx,when:nx.group==='done'&&!nx.last?'Skipped':Plan.when(nx,t)};
+}
+const planned=()=>allJobs().filter(applies).map(j=>view(j)).filter(v=>v.nx.group!=='off');
+const featureName=id=>{for(const g of FEATURES)for(const f of g.items)if(f.id===id)return f.name;return id};
+/* why a job is not on the list */
+function reason(j){
+  const need=j.needs&&j.needs!=='any'?[].concat(j.needs):[],has=HOME().has||{};
+  if(need.length&&!need.some(k=>has[k]))return 'You left out: '+need.map(featureName).join(', ');
+  return HOME().depth===1?'Left out because you chose the essentials':'Left out because you did not choose everything';
+}
+const long=m=>m<90?count(m,'minute'):count(Math.round(m/30)/2,'hour'); // from an hour and a half on, in hours
+const mins=j=>+j.mins>0?long(+j.mins):'';
+const dots=(...a)=>a.filter(Boolean).map(esc).join(' <span aria-hidden="true">·</span> ');
+const jobLink=j=>`<a class="name" href="#j-${esc(j.id)}">${esc(j.name)}</a>`;
+const logs=id=>Object.entries(data.log).map(([i,v])=>({...v,id:i})).filter(e=>!id||e.job===id).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.at||0)-(a.at||0));
+
+/* ---------- counting the records again ----------
+   Taking back a Done, or changing its day, must not forget the job's other records: the other phone may have written one down too. */
+const isNews=(seen,e)=>seen[e.id]?.day!==e.day;
+const orNull=s=>Object.keys(s).length?s:null;
+/* st with the work of these days counted. A day st knows about already is not counted a second time. */
+function recount(job,st,days,first){
+  let s={...st};
+  for(const d of days.filter(Plan.valid).sort()){
+    const n=Plan.settle(job,s,d,first,today());
+    if(d>(s.last||'')){s={...s,...n};delete s.open}
+    else if(n.turn&&n.turn.slice(0,7)<=d.slice(0,7))s.turn=n.turn;
+  }
+  return s;
+}
+const turnBefore=(job,turn)=>Plan.settle(job,{},Plan.add(turn.slice(0,8)+'01',-1),Plan.addMonths(turn,-24)).turn;
+const isFor=(job,turn,day)=>Plan.valid(day)&&Plan.settle(job,{turn:turnBefore(job,turn)},day).turn===turn; // was work on that day counted for that turn?
+/* the turn that was settled last is waiting again */
+function reopenTurn(job,s,first){const p=turnBefore(job,s.turn);if(p<first)delete s.turn;else s.turn=p}
+/* st without the work of one day; days are the records that are left */
+function uncount(job,st,day,days,first){
+  let s={...st};delete s.last;
+  if(Plan.seasonal(job)&&Plan.valid(s.turn)&&isFor(job,s.turn,day))reopenTurn(job,s,first);
+  s=recount(job,s,days,first);
+  for(const k of ['snooze','open'])if(k in st)s[k]=st[k];else delete s[k];
+  return s;
+}
+
+/* ---------- things people do to a job ---------- */
+const settled=(job,old,day,first)=>{const s={...old,...Plan.settle(job,old||{},day,first,today())};delete s.open;return s};
+function markDone(id){
+  const job=findJob(id);if(!job)return;
+  const t=today(),{first}=view(job),lid=newId('l'),seen=data.log,entry={job:id,name:job.name,day:t,note:'',at:Date.now()};
+  const ops=[{c:'state',id,fn:old=>settled(job,old,t,first)},{c:'log',id:lid,fresh:true,fn:()=>entry}];
+  act(ops,()=>{
+    dones[lid]={was:ops[0].was,vals:[ops[0].val],seen};return 'Done. '+nextWords(id);
+  },{label:'Add details',run:()=>openDetails(lid)});
+}
+const setState=(id,fn,msg)=>act([{c:'state',id,fn}],msg);
+/* what comes next for a job. Something that is late already is not "next" */
+function nextWords(id){
+  const j=findJob(id);if(!j)return '';const {nx,when}=view(j),w=lower(when);
+  return nx.group==='done'?'':nx.group!=='overdue'?'Next: '+w+'.':'It '+(/^was/.test(w)?'':/^due/.test(w)?'was ':'is ')+w+'.';
+}
+function answer(id,yes){
+  const job=findJob(id);if(!job)return;const {nx}=view(job);
+  // Yes covers every month that is already over, or a job with months in a row would be late again at once
+  if(yes)setState(id,old=>{const s={...old};if(!(s.turn>=nx.due))s.turn=nx.due;for(let n;(n=view(job,s).nx).group==='overdue';)s.turn=n.due;return s},()=>'Good. '+nextWords(id));
+  else setState(id,old=>({...old,open:true}),'Moved to Late.');
+}
+function openLater(id){
+  const job=findJob(id);if(!job)return;const t=today();
+  const days=[['Next Saturday',Plan.add(t,(6-Plan.at(t).getDay())||7)],['In two weeks',Plan.add(t,14)],['Next month',Plan.addMonths(t,1)]];
+  show('Later',`<h2 tabindex="-1" autofocus>Later</h2><p style="margin-top:8px">${esc(job.name)}</p>
+  <div class="pick">${days.map(([n,d])=>`<button data-snooze="${d}" data-id="${esc(id)}"><span>${n}</span><span class="soft">${Plan.short(d,t)}</span></button>`).join('')}</div>
+  <form id="snoozeform" data-id="${esc(id)}"><label class="f">Pick a day<input type="date" id="snoozeday" min="${Plan.add(t,1)}"></label><div><button>Put off until that day</button></div></form>
+  <p id="dlgmsg" role="alert"></p>
+  ${job.kind==='once'?'':`<div style="margin-top:16px"><button data-skip="${esc(id)}">Skip this time</button><p class="soft sm" style="margin-top:4px">It comes back next time it is due.</p></div>`}
+  <div style="margin-top:16px"><button data-close>Close</button></div>`);
+}
+function snooze(id,day){
+  if(!Plan.valid(day)||day<=today())return say('Choose a day from tomorrow on.');
+  shut();const job=findJob(id);if(!job)return toast('That job is no longer here.');
+  setState(id,old=>({...old,snooze:day}),()=>{const v=view(findJob(id)||job);return v.nx.snoozed?v.when+'.':'It is not due before then: '+lower(v.when)+'.'});
+}
+function skipIt(id){
+  shut();const job=findJob(id);if(!job)return toast('That job is no longer here.');
+  const t=today(),{first}=view(job);setState(id,old=>({...old,...Plan.skip(job,old||{},t,first)}),()=>'Skipped. '+nextWords(id));
+}
+
+/* settled without a record of work: by "Yes, done" or by "Skip this time". Both look the same in what is stored. */
+function wasSkipped({job,st,nx}){
+  if(nx.group==='overdue')return false;
+  if(!Plan.seasonal(job))return Plan.valid(st.skip)&&st.skip>=(st.last||'')&&nx.due>=today()||nx.group==='done'&&!nx.last;
+  return Plan.valid(st.turn)&&nx.from>today()&&!logs(job.id).some(e=>isFor(job,st.turn,e.day));
+}
+/* a job that was put off, skipped or answered with "Yes, done" by mistake comes back */
+function putBack(id){
+  const job=findJob(id);if(!job)return;const v=view(job);
+  setState(id,old=>{const s={...old};if(v.nx.snoozed)delete s.snooze;else if(!Plan.seasonal(job))delete s.skip;else if(s.turn===v.st.turn&&s.turn)reopenTurn(job,s,v.first);return orNull(s)},()=>'Back on our list. '+nextWords(id));
+}
+
+/* the one dialog, used for putting a job off and for the details of what was done */
+const show=(label,h)=>{dlg.setAttribute('aria-label',label);dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;moved=performance.now()};
+const say=t=>{const e=$('#dlgmsg');if(e)e.textContent=t};
+const shut=()=>{if(dlg.open)dlg.close();moved=performance.now()}; // the time is noted here, because the browser tells about a closed box too late
+let opened=null; // what the three boxes held when the dialog was opened: only what was changed in it is saved
+function openDetails(id,typed,was){
+  const e=data.log[id];if(!e)return toast('That record is no longer there.');
+  opened=was||{day:e.day,note:e.note||'',cost:typeof e.cost==='number'?String(e.cost):''};const d=typed||opened;
+  show('Details',`<h2 tabindex="-1" autofocus>Details</h2><p style="margin-top:8px">${esc(e.name)}</p><form id="detailform" data-id="${esc(id)}" novalidate>
+  <label class="f">When was it done?<input type="date" id="d-day" max="${today()}" value="${esc(d.day)}"></label>
+  <label class="f">Note<input id="d-note" maxlength="300" autocomplete="off" value="${esc(d.note)}"></label>
+  <label class="f">Cost in dollars (optional)<input id="d-cost" inputmode="decimal" maxlength="12" autocomplete="off" value="${esc(d.cost)}"></label>
+  <p id="dlgmsg" role="alert"></p><div class="row"><button class="go">Save</button><button type="button" data-close>Close</button></div></form>`);
+}
+/* The state after the day of one "Done" was changed (day) or that record was removed (day is null).
+   If nothing else has happened to the job since that Done, it is worked out again from the state before it.
+   For an older record, or one from the other phone, that state is not known: then only the latest record changes anything,
+   and its day is taken out of the state and the records that are left are counted again. */
+function restate(job,lid,oldDay,day,first){
+  // rec.was is the state before that Done, rec.vals every state worked out from it (more than one after the day was changed), rec.seen the records at that time
+  const rec=dones[lid],L=logs(job.id).filter(e=>e.id!==lid&&(job.kind!=='once'||e.day>=first)),rest=L.map(e=>e.day);
+  return cur=>{
+    const val=cur&&rec?.vals.find(v=>['last','turn','skip','snooze'].every(k=>same(cur[k],v[k])));
+    if(val){
+      let s=revert('state',rec.was,val,cur)||{};
+      if(s.last&&!rest.includes(s.last)&&Object.values(rec.seen).some(e=>e.job===job.id&&e.day===s.last))s=uncount(job,s,s.last,rest,first); // the record before it is gone as well
+      if(day)s=settled(job,s,day,first);
+      return orNull(recount(job,s,L.filter(e=>isNews(rec.seen,e)).map(e=>e.day),first));
+    }
+    if(!cur?.last)return undefined;
+    if(cur.last===oldDay&&!rest.some(d=>d>oldDay))return orNull(uncount(job,cur,oldDay,day?[...rest,day]:rest,first));
+    return day>cur.last?settled(job,cur,day,first):undefined; // an older record that is the newest one now
+  };
+}
+function saveDetails(){
+  const id=$('#detailform').dataset.id,e=data.log[id],was=opened,typed={day:$('#d-day').value,note:$('#d-note').value,cost:$('#d-cost').value};
+  if(!e){shut();return toast('That record is no longer there.')}
+  if(!Plan.valid(typed.day))return say('Choose the day it was done.');
+  if(typed.day>today())return say('That day has not come yet.');
+  const c=typed.cost.replace(/[$\s]/g,'').replace(/,(?=\d{3}(\D|$))/g,'').replace(',','.');
+  if(c&&!/^(\d{1,7}(\.\d{0,2})?|\.\d{1,2})$/.test(c))return say('Type the cost in dollars, like 45 or 45.50.');
+  const note=typed.note.trim().slice(0,300),job=findJob(e.job),mine=k=>typed[k]!==was[k];
+  const ops=[{c:'log',id,fn:old=>{if(!old)return undefined;const v={...old};if(mine('day'))v.day=typed.day;if(mine('note'))v.note=note;if(mine('cost')){if(c)v.cost=+c;else delete v.cost}return v}}];
+  if(job&&mine('day')&&typed.day!==e.day)ops.push({c:'state',id:job.id,fn:restate(job,id,e.day,typed.day,view(job).first),tied:{path:'log/'+id,up:{day:typed.day}}});
+  shut();const rec=dones[id];
+  act(ops,()=>{if(rec&&ops[1]&&'val'in ops[1])rec.vals.push(ops[1].val);return 'Saved.'}).then(ok=>{
+    if(!ok&&!dlg.open){openDetails(id,typed,was);say(saveError)} // what was typed is not lost when the save is refused
+  });
+}
+function removeLog(id){
+  const e=data.log[id];if(!e)return;const job=findJob(e.job),ops=[{c:'log',id,fn:()=>null}];
+  if(job)ops.push({c:'state',id:job.id,fn:restate(job,id,e.day,null,view(job).first)});
+  act(ops,()=>'Removed from the record.'+(job&&'val'in ops[1]&&!view(job).st.off?' '+nextWords(job.id):''));
+}
+
+/* ---------- the form about the home (used for the set-up and on Our home) ---------- */
+const usual=()=>({has:Object.fromEntries(FEATURES.flatMap(g=>g.items).filter(f=>f.usual).map(f=>[f.id,true])),depth:1});
+const base=()=>HOME()||usual();
+const mixed=(b,f=ui.form)=>{const has={...b.has,...f.has};for(const k in has)if(!has[k])delete has[k];return {has,depth:f.depth||b.depth||1}};
+const formChanged=()=>{const b=base(),m=mixed(b);return m.depth!==(b.depth||1)||FEATURES.some(g=>g.items.some(f=>!!m.has[f.id]!==!!b.has?.[f.id]))};
+function homeForm(first){
+  const m=mixed(base());
+  return `<div id="features">${FEATURES.map(g=>`<fieldset style="margin-top:18px"><legend>${esc(g.group)}</legend><div class="grid">${g.items.map(f=>`<label class="tick"><input type="checkbox" id="ft-${esc(f.id)}" data-ft="${esc(f.id)}" ${m.has[f.id]?'checked':''}><span>${esc(f.name)}</span></label>`).join('')}</div></fieldset>`).join('')}</div>
+  <fieldset><legend><h3>How much do you want on your list?</h3></legend>${[1,2,3].map(d=>{
+    const n=JOBS.filter(j=>Plan.applies(j,m.has,d)).length,w=n?Math.max(5,Math.round(Plan.weekly(JOBS,m.has,d)/5)*5):0;
+    return `<label class="radio"><input type="radio" name="depth" id="depth-${d}" value="${d}" ${m.depth===d?'checked':''}><span>${DEPTHS[d]} <span class="soft" id="fig-${d}">${count(n,'job')}, about ${w} minutes a week.</span>${first&&d===1?'<br><b>Start here. You can add more any time.</b>':''}</span></label>`}).join('')}</fieldset>`;
+}
+function makePlan(){
+  const t=today(),m=mixed(usual()),op={c:'home',id:'main',fn:old=>old?undefined:{...m,first:Plan.starter(JOBS,m.has,t,{},m.depth),started:t}}; // never over a plan that is already there
+  goTo('now');
+  change([op]).then(ok=>{if(!ok)return;ui.form={has:{}};mem.set('setup',null);draw();toast('val'in op?'Your plan is ready.':'Your plan was already made on another phone.')});
+}
+function saveHome(){
+  if(!formChanged())return;
+  const t=today(),f=ui.form,before=JOBS.filter(applies).map(j=>j.id);ui.form={has:{}};
+  const op={c:'home',id:'main',fn:old=>{
+    const b=old||usual(),m=mixed(b,f),first={...b.first};
+    // Every first day is kept, but a job that was left off the list and comes back, never done, starts afresh. Otherwise it would come back months late.
+    for(const j of JOBS)if(first[j.id]<t&&!data.state[j.id]?.last&&Plan.applies(j,m.has,m.depth)&&!Plan.applies(j,b.has,b.depth))delete first[j.id];
+    return {...b,...m,first:{...Plan.starter(JOBS,m.has,t,first,m.depth),...first}}}};
+  act([op],()=>{
+    const after=JOBS.filter(applies).map(j=>j.id),add=after.filter(x=>!before.includes(x)).length,gone=before.filter(x=>!after.includes(x)).length;
+    return 'Saved. '+(add||gone?count(add,'job')+' added, '+gone+' removed.':'Your list stays the same.');
+  }).then(ok=>{if(!ok){ui.form={...f,...ui.form,has:{...f.has,...ui.form.has}};draw()}}); // refused: the ticks are kept, so Save can be tried again
+}
+
+/* ---------- notes and blanks that are typed on a page ---------- */
+const stored=k=>String((k.startsWith('n-')?data.state[k.slice(2)]?.notes:data.facts[k.slice(2)]?.text)??'');
+const text=k=>ui.typed[k]?ui.typed[k].t:stored(k);
+const changed=k=>!!ui.typed[k]&&ui.typed[k].t!==stored(k);
+const clash=k=>changed(k)&&ui.typed[k].base!==stored(k)?`<p class="note sm">This was changed on another phone while you were typing. It now says: \u201c${esc(stored(k))}\u201d. Saving puts yours in its place.</p>`:'';
+function saveTyped(k,op){
+  // from now on the words being saved are what later typing is compared with, or our own save would look like news from another phone
+  const t=text(k),base=ui.typed[k]?.base;if(ui.typed[k])ui.typed[k].base=t;
+  if(keys)document.getElementById(k)?.focus({preventScroll:true}); // the button goes away: the keyboard stays with its box
+  change([op]).then(ok=>{
+    if(!ok){if(ui.typed[k])ui.typed[k].base=base;else ui.typed[k]={t,base};return draw()}
+    if(ui.typed[k]?.t===t)delete ui.typed[k];
+    draw();toast('Saved.')});
+}
+const saveNotes=id=>{const t=text('n-'+id);saveTyped('n-'+id,{c:'state',id,fn:old=>({...old,notes:t})})};
+function saveFact(key){
+  const t=text('f-'+key),label=FACTS.find(f=>f[0]===key)?.[1],now=Date.now();
+  saveTyped('f-'+key,{c:'facts',id:key,fn:old=>({label:label||old?.label||'Note',...old,text:t,at:now})});
+}
+function addFact(){
+  const label=ui.nf.label.trim().slice(0,80),t=ui.nf.text.trim().slice(0,300),at=Date.now();
+  if(!label||!t){$('#nfmsg').textContent=label?'Type what to remember.':'Give the line a name.';$(label?'#nf-text':'#nf-label').focus();return}
+  const kept=ui.nf;ui.nf={label:'',text:''};
+  act([{c:'facts',id:newId('f'),fresh:true,fn:()=>({label,text:t,at})}],'Added '+label+'.').then(ok=>{if(!ok&&!ui.nf.label&&!ui.nf.text){ui.nf=kept;draw()}});
+}
+
+/* ---------- pages ---------- */
+const dayText=(d,t)=>Plan.valid(d)?Plan.short(d,t):'No date'; // a record can be added by other means than this page
+const H2=t=>`<h2 tabindex="-1">${t}</h2>`;
+const gone=(t,p,to,l)=>`${H2(t)}<p style="margin:12px 0">${p}</p><a class="btn" href="#${to}">${l}</a>`;
+const section=(id,title,rows,line)=>rows.length?`<section class="sec" id="s-${id}"><h3>${title}</h3>${line?`<p class="soft">${line}</p>`:''}<div class="jobs">${rows.join('')}</div></section>`:'';
+const about=j=>mins(j)&&'about '+mins(j);
+const tag=j=>WHO[j.who]?` <span class="tag">${WHO[j.who]}</span>`:'';
+function logRow(e,withName){
+  const j=withName&&findJob(e.job),day=dayText(e.day,today()),what=esc(e.name+', '+day);
+  return `<div class="log" id="log-${esc(e.id)}"><div><b>${esc(day)}</b>${withName?' '+(j?jobLink(j):esc(e.name)):''}${typeof e.cost==='number'?` <span class="tag">${dollars(e.cost)}</span>`:''}${e.note?` <br><span class="soft">${esc(e.note)}</span>`:''}</div>
+  <div class="acts"><button data-editlog="${esc(e.id)}" aria-label="Edit: ${what}">Edit</button><button data-rmlog="${esc(e.id)}" aria-label="Remove: ${what}">Remove</button></div></div>`;
+}
+const pages={
+setup(){
+  return `${H2('What does your home have?')}<p style="margin-top:8px">The usual ones are already checked. Fix what\u2019s wrong, and leave out what you don\u2019t know. You can change this any time.</p>
+  <form id="setupform" style="max-width:none">${homeForm(true)}<div><button class="go">Make our plan</button></div></form>`;
+},
+now(){
+  const all=planned(),t=today(),started=HOME().started||'';
+  all.sort((a,b)=>(a.job.level===1?0:1)-(b.job.level===1?0:1)||(a.nx.due<b.nx.due?-1:a.nx.due>b.nx.due?1:0));
+  const ask=all.filter(v=>v.nx.never&&v.nx.seasonal&&v.nx.group==='overdue'&&!v.st.open&&!v.st.turn);
+  const late=all.filter(v=>v.nx.group==='overdue'&&!ask.includes(v)),week=all.filter(v=>v.nx.group==='week'),month=all.filter(v=>v.nx.group==='month');
+  const n=late.length+week.length,m=[...late,...week].reduce((s,v)=>s+(+v.job.mins||0),0);
+  let top;
+  if(n)top=`This week: ${count(n,'job')}${m?`, about ${long(m)}`:''}.`;
+  else{
+    const day=v=>v.nx.snoozed||v.nx.due,nxt=all.filter(v=>['month','soon','later','snoozed'].includes(v.nx.group)).sort((a,b)=>day(a)<day(b)?-1:day(a)>day(b)?1:0)[0];
+    top='Nothing to do this week.'+(nxt?` <span id="next">Next: ${esc(nxt.job.name)}, ${esc(lower(nxt.when))}.</span>`:'');
+  }
+  const row=v=>`<div class="jr" id="r-${esc(v.job.id)}"><button class="chk" data-done="${esc(v.job.id)}" aria-label="Mark done: ${esc(v.job.name)}">${TICK}</button><div>${jobLink(v.job)}<p class="soft sm">${dots(v.when,about(v.job))}${tag(v.job)}</p></div><button data-later="${esc(v.job.id)}" aria-label="Later: ${esc(v.job.name)}">Later</button></div>`;
+  const q=v=>`<div class="jr ask" id="r-${esc(v.job.id)}"><div>${jobLink(v.job)}<p class="soft sm">${esc(v.when)}</p></div><div class="acts"><button data-yes="${esc(v.job.id)}" aria-label="Yes, done: ${esc(v.job.name)}">Yes, done</button><button data-notyet="${esc(v.job.id)}" aria-label="Not yet: ${esc(v.job.name)}">Not yet</button></div></div>`;
+  // the line about the new plan is only true for months that ended before the plan was made
+  return `<div id="top">${H2(top)}${n&&ask.length?`<button data-jump style="margin-top:10px">Go to ${late.length?'these jobs':'this week\u2019s jobs'}</button>`:''}</div>${section('ask','Did these already get done?',ask.map(q),ask.some(v=>v.nx.due<started)?'Your plan is new, so we can\u2019t tell.':'')}${section('late','Late',late.map(row))}${section('week','This week',week.map(row))}${section('month','In the next 30 days',month.map(row))}
+  <p class="soft" style="margin-top:26px">Coming up after that: see <a class="lk" href="#year">The year</a>.</p>`;
+},
+year(){
+  const t=today(),m0=t.slice(0,7),keys=Array.from({length:12},(_,i)=>Plan.addMonths(m0+'-01',i).slice(0,7)),by=Object.fromEntries(keys.map(k=>[k,[]])),often=[];
+  const lastDay=Plan.add(Plan.addMonths(m0+'-01',1),-1);
+  // was this month's turn (or a day in this month) really done, not just skipped?
+  const doneNow=({job,st})=>{
+    const last=st.last||'',here=last.slice(0,7)===m0;if(!Plan.seasonal(job))return here&&job.kind!=='once';
+    const M=Plan.months(job),m=+m0.slice(5);if(!M.includes(m)||!(st.turn>=lastDay))return false;
+    return here||!M.includes(m===1?12:m-1)&&!M.includes(+last.slice(5,7))&&last>=Plan.add(m0+'-01',-Plan.LEAD); // done a little early
+  };
+  for(const v of planned()){
+    if(v.nx.group==='done')continue;
+    const from=v.nx.snoozed||t,a=Plan.ahead(v.job,v.st,from,v.first,12);if(a.often){often.push(v);continue}
+    if(doneNow(v))by[m0].push({v,done:true,day:'9'});
+    a.dates.forEach(d=>{
+      let k=(d.from||d.due).slice(0,7);if(k<from.slice(0,7))k=from.slice(0,7); // something late belongs to this month, something put off to the month it comes back
+      if(by[k]&&!by[k].some(x=>x.v===v&&!x.done))by[k].push({v,day:d.due});
+    });
+  }
+  const line=(x,extra)=>`<div class="yr"><div>${jobLink(x.v.job)}</div><span class="soft sm">${x.done?TICK+'Done':extra||esc(mins(x.v.job))}</span></div>`;
+  return `${H2('The year')}<div class="cols">${often.length?`<section class="a" id="y-often"><h3>All year round</h3>${often.map(v=>line({v},dots(Plan.every(v.job,v.st),mins(v.job)))).join('')}</section>`:''}
+  ${keys.map(k=>`<section class="a" id="y-${k}"><h3>${Plan.MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</h3>${by[k].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0).map(x=>line(x)).join('')||'<p class="soft" style="padding-top:8px">Nothing planned.</p>'}</section>`).join('')}</div>`;
+},
+jobs(){
+  const q=ui.q.trim().toLowerCase(),words=q.split(/\s+/),hit=j=>{const all=[j.name,j.area,...(j.steps||[])].join('\n').toLowerCase();return words.every(w=>all.includes(w))}; // every word, in any order
+  const all=allJobs().filter(hit),on=all.filter(applies).map(j=>view(j)),off=on.filter(v=>v.nx.group==='off'),live=on.filter(v=>v.nx.group!=='off'),out=all.filter(j=>!applies(j));
+  const row=(j,line)=>`<div class="jr" id="a-${esc(j.id)}"><div>${jobLink(j)}<p class="soft sm">${line}</p></div></div>`;
+  // while searching, the folded sections open by themselves when something in them matches (another id makes it a fresh, open one)
+  const fold=(id,title,rows)=>rows.length?`<details id="${id}${q?'-q" open':'"'}><summary>${title} (${rows.length})</summary><div class="jobs">${rows.join('')}</div></details>`:'';
+  return `<div class="row sp">${H2('All jobs')}<a class="btn go" href="#new">Add our own job</a></div>
+  <input id="find" type="search" aria-label="Search jobs" placeholder="Search jobs" value="${esc(ui.q)}" style="margin-top:14px">
+  ${AREAS.map((a,i)=>section('area'+i,a,live.filter(v=>v.job.area===a).map(v=>row(v.job,dots(Plan.every(v.job,v.st),v.when))))).join('')}
+  ${fold('fold-off','Turned off',off.map(v=>row(v.job,esc(Plan.every(v.job,v.st)))))}${fold('fold-out','Not on your list',out.map(j=>row(j,esc(reason(j)))))}
+  ${all.length?'':'<p style="margin-top:20px">No job matches that.</p>'}`;
+},
+job(id){
+  const j=findJob(id);if(!j)return gone('That job is not here','It may have been deleted.','jobs','All jobs');
+  const v=view(j),e=esc(id),on=applies(j),off=!!v.st.off,k='n-'+id,L=logs(id),iv=Plan.interval(j,v.st),typed=ui.iv?.id===id?ui.iv:{n:iv.n,unit:iv.unit};
+  const skipped=on&&!off&&wasSkipped(v);
+  const box=(h,b)=>b?`<section><h3>${h}</h3>${b}</section>`:'';
+  const links=(j.from||[]).filter(f=>/^https:\/\//.test(f.url));
+  return `${H2(esc(j.name))}<p class="soft" style="margin-top:8px">${dots(on?v.when:'',Plan.every(j,v.st),about(j),WHO[j.who]||(j.who==='anyone'?'Anyone can do it':''))}</p>
+  ${j.why?`<p style="margin-top:8px">${esc(j.why)}</p>`:''}
+  <div id="jobacts">${!on?`<p class="note">This job is not on your list. ${esc(reason(j))}. You can change that on <a class="lk" href="#home">Our home</a>.</p>`:off?'':
+    `${skipped&&!v.nx.snoozed?`<p style="margin-top:8px">You skipped this, or said it was already done.</p>`:''}<div class="row" style="margin-top:14px">${v.nx.group==='done'?'':`${L.some(x=>x.day===today())?'<button class="go" disabled>Done today</button>':`<button class="go" data-done="${e}">Done</button>`}<button data-later="${e}">Later</button>`}${skipped||v.nx.snoozed?`<button data-back="${e}">Put it back on our list</button>`:''}</div>`}</div>
+  <div class="two" id="jobbody"><div>
+  ${box('Steps',(j.steps||[]).length?`<ol>${j.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'')}
+  ${box('Have ready',(j.get||[]).length?`<ul>${j.get.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'')}
+  ${j.careful?`<section class="note"><h3>Be careful</h3><p>${esc(j.careful)}</p></section>`:''}
+  ${box('Call a professional when',j.pro?`<p style="margin-top:4px">${esc(j.pro)}</p>`:'')}
+  </div><div>
+  <section><h3><label for="${esc(k)}">Our notes</label></h3><p class="soft sm" id="nhint">For example the filter size, or who you called.</p>
+  <textarea id="${esc(k)}" data-typed aria-describedby="nhint" maxlength="2000" style="margin-top:6px">\n${esc(text(k))}</textarea>${clash(k)}<button data-savenotes="${e}" style="margin-top:8px" ${changed(k)?'':'disabled'}>Save</button></section>
+  <section><h3>When it was done</h3>${L.map(x=>logRow(x)).join('')||'<p class="soft" style="margin-top:6px">Nothing written down yet.</p>'}</section>
+  ${j.kind==='every'?`<section><h3>Change how often</h3><div class="mini"><span>Every</span><input type="number" id="iv-n" data-iv="n" min="1" max="99" aria-label="How many" value="${esc(typed.n)}"><select id="iv-unit" data-iv="unit" aria-label="Weeks, months or years">${Plan.UNITS.map(u=>`<option value="${u}" ${u===typed.unit?'selected':''}>${u}${+typed.n===1?'':'s'}</option>`).join('')}</select><button data-saveiv="${e}" ${+typed.n!==iv.n||typed.unit!==iv.unit?'':'disabled'}>Save</button>${v.st.n?`<button data-usual="${e}">Back to the usual</button>`:''}</div></section>`:''}
+  <section class="row">${on?`<button data-off="${e}">${off?'Turn it back on':'Turn this job off'}</button>`:''}${j.own?`<a class="btn" href="#edit-${e}">Edit</a><button data-del="${e}">${confirmDel===id?'Tap again to delete':'Delete'}</button>`:''}</section>
+  ${box('Where this comes from',links.length?`<ul>${links.map(f=>`<li><a class="lk" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a></li>`).join('')}</ul>`:'')}
+  </div></div><p class="soft sm" style="margin-top:26px">General advice, not a professional inspection. Your product\u2019s manual wins.</p>`;
+},
+form(id){
+  const own=id&&findJob(id);if(id&&!own?.own)return gone('That job is not here','It may have been deleted.','jobs','All jobs');
+  const e=draft(id,own),F=(k,t,x)=>`<label class="f">${t}<input id="e-${k}" data-e="${k}" value="${esc(e[k])}" ${x}></label>`;
+  const R=(k,t)=>`<label class="radio"><input type="radio" name="kind" id="k-${k}" data-e="kind" value="${k}" ${e.kind===k?'checked':''}><span>${t}</span></label>`;
+  return `${H2(id?'Edit our job':'Add our own job')}${draftClash(own,e)}<form id="ownform" novalidate ${saving.has(e)?'inert':''}>${F('name','Name','maxlength="90" autocomplete="off"')}
+  <fieldset><legend>How often</legend>${R('once','Just once')}${R('every','Every \u2026')}
+  ${e.kind==='every'?`<div class="mini" id="everybox"><span>Every</span><input type="number" id="e-n" data-e="n" min="1" max="99" aria-label="How many" value="${esc(e.n)}"><select id="e-unit" data-e="unit" aria-label="Weeks, months or years">${Plan.UNITS.map(u=>`<option value="${u}" ${u===e.unit?'selected':''}>${u}${+e.n===1?'':'s'}</option>`).join('')}</select></div>`:''}
+  ${R('season','In certain months')}${e.kind==='season'?`<div class="months" id="monthbox">${Plan.MONTHS.map((m,i)=>`<label class="tick"><input type="checkbox" id="e-m${i+1}" data-month="${i+1}" ${e.months.includes(i+1)?'checked':''}><span>${m}</span></label>`).join('')}</div>`:''}</fieldset>
+  ${e.kind==='season'?'':`<label class="f">First time<input type="date" id="e-first" data-e="first" value="${esc(e.first??today())}"></label>`}
+  ${F('mins','Minutes','type="number" min="0" max="999"')}
+  <label class="f">Steps, one on each line (optional)<textarea id="e-steps" data-e="steps" maxlength="4000">\n${esc(e.steps)}</textarea></label>
+  <p id="formmsg" role="alert">${esc(formMsg)}</p><div class="row"><button class="go">${saving.has(e)?'Saving\u2026':'Save'}</button><button type="button" data-cancel>Cancel</button></div></form>`;
+},
+home(){
+  const years=new Map,L=logs(),yearOf=e=>Plan.valid(e.day)?e.day.slice(0,4):'No date';L.forEach(e=>{const y=yearOf(e);years.set(y,(years.get(y)||0)+(typeof e.cost==='number'?e.cost:0))});
+  let y='';const list=L.slice(0,ui.more).map(e=>{const k=yearOf(e),h=k===y?'':`<h4 class="yh" id="yh-${k.slice(0,4).trim()}" style="margin:16px 0 0">${esc(k)}${years.get(k)?`: ${dollars(Math.round(years.get(k)*100)/100)} in all`:''}</h4>`;y=k;return h+logRow(e,true)}).join('');
+  const blank=(key,label,hint,own)=>{const k='f-'+key;return `<div class="fact" id="x-${esc(key)}"><label class="f">${esc(label)}<input id="${esc(k)}" data-typed maxlength="300" autocomplete="off" value="${esc(text(k))}" ${hint?`aria-describedby="h-${esc(key)}"`:''}></label>${hint?`<p class="soft sm" id="h-${esc(key)}">${hint}</p>`:''}${clash(k)}
+  ${changed(k)||own?`<div class="row">${changed(k)?`<button data-savefact="${esc(key)}" aria-label="Save: ${esc(label)}">Save</button>`:''}${own?`<button data-rmfact="${esc(key)}" aria-label="Remove: ${esc(label)}">Remove</button>`:''}</div>`:''}</div>`};
+  const extra=Object.keys(data.facts).filter(k=>!FACTS.some(f=>f[0]===k)).sort();
+  return `${H2('Our home')}
+  <section class="sec"><h3>What your home has</h3><form id="homeform" style="max-width:none;margin-top:0">${homeForm(false)}<div class="row${formChanged()?' stick':''}">${formChanged()?'<b>Not saved yet</b>':''}<button class="go" id="homesave" ${formChanged()?'':'disabled'}>Save</button></div></form></section>
+  <section class="sec" id="good"><h3>Good to know</h3><div class="grid">${FACTS.map(([k,l,h])=>blank(k,l,h)).join('')}${extra.map(k=>blank(k,data.facts[k].label||'Note','',true)).join('')}</div>
+  <form id="factform" novalidate><fieldset><legend>Add a line</legend><div class="grid"><label class="f">Name of the line<input id="nf-label" data-nf="label" maxlength="80" autocomplete="off" value="${esc(ui.nf.label)}"></label><label class="f">What to remember<input id="nf-text" data-nf="text" maxlength="300" autocomplete="off" value="${esc(ui.nf.text)}"></label></div></fieldset><p id="nfmsg" role="alert"></p><div><button>Add a line</button></div></form></section>
+  <section class="sec" id="record"><h3>What we\u2019ve done</h3>${list||'<p class="soft">Nothing yet. Jobs you mark done are listed here.</p>'}
+  ${L.length?`<div class="row" style="margin-top:14px">${L.length>ui.more?'<button data-more>Show more</button>':''}<button data-copy>Copy the list</button></div>`:''}</section>
+  <section class="sec"><h3>Handy numbers</h3><p>Emergency: 911. Poison centre: 1-844-764-7669. If you smell gas, leave first, then call 911 from outside.</p></section>`;
+}};
+
+/* ---------- our own jobs ---------- */
+let formMsg='',formBox='';const saving=new Set; // the forms being saved right now
+/* the reason why a job of our own cannot be saved yet stands beside the box that it is about */
+const beside=()=>formMsg&&$(formBox)?.closest('label.f,#everybox,#monthbox')?.before($('#formmsg'));
+const FIELDS=['name','kind','n','unit','months','first','mins','steps'];
+/* what the form shows for a job. first is null until someone picks a day, which means today */
+function shape(own,st){
+  const iv=own?.kind==='every'?Plan.interval(own,st):{n:1,unit:'month'};
+  return {name:own?.name||'',kind:own?.kind||'every',n:iv.n,unit:iv.unit,months:own?Plan.months(own):[],first:own&&own.kind!=='season'?own.first||null:null,mins:own?.mins||'',steps:(own?.steps||[]).join('\n')};
+}
+const alike=(a,b)=>[].concat(a??'').map(String).sort().join()===[].concat(b??'').map(String).sort().join();
+/* The open form. was is what the job looked like: a box nobody changed follows the job when it is changed somewhere else, so an
+   old form never brings old values back. */
+function draft(id,own){
+  const key='draft-'+(id||'new'),now=own?shape(own,data.state[id]):null;let e=ui.draft?.key===key?ui.draft:null;
+  if(!e){
+    formMsg='';const kept=mem.get(key);
+    e=kept&&kept.key===key&&Array.isArray(kept.months)&&(!own||kept.was)?kept:{key,id:id||newId('o'),...shape(own,data.state[id]),was:now&&{...now}};
+  }
+  if(now&&e.was&&!saving.has(e))for(const k of FIELDS)if(alike(e[k],e.was[k])){e[k]=now[k];e.was[k]=now[k]}
+  return ui.draft=e;
+}
+/* the same box was changed here and somewhere else */
+function draftClash(own,e){
+  if(!own||!e.was||saving.has(e))return '';
+  const now=shape(own,data.state[own.id]),both=(...K)=>K.some(k=>!alike(now[k],e.was[k])&&!alike(now[k],e[k]));
+  const said=[both('name')&&own.name,both('kind','n','unit','months')&&Plan.every(own,data.state[own.id]),both('first')&&now.first&&'First time '+longDay(now.first),both('mins')&&(mins(own)||'no minutes'),both('steps')&&(own.steps.join(' ')||'no steps')].filter(Boolean);
+  return said.length?`<p class="note sm" id="formclash">This job was changed somewhere else while you were typing. It now says: ${said.map(s=>'\u201c'+esc(s)+'\u201d').join(', ')}. Saving puts yours in its place.</p>`:'';
+}
+const keep=()=>mem.set(ui.draft.key,ui.draft);
+const drop=()=>{if(ui.draft){mem.set(ui.draft.key,null);ui.draft=null}};
+async function saveOwn(){
+  const e=ui.draft;if(!e||saving.has(e))return;
+  const bad=(m,f)=>{formMsg=m;formBox=f;draw();$(f)?.focus();$('#formmsg').scrollIntoView({block:'nearest'});moved=performance.now()},n=+e.n,name=e.name.trim().slice(0,90),t=today(),first=e.first??t,m=e.mins===''?0:+e.mins,now0=Date.now();
+  if(!name)return bad('Give the job a name.','#e-name');
+  if(e.kind==='every'&&!(Number.isInteger(n)&&n>=1&&n<=99))return bad('Type how often as a whole number, from 1 to 99.','#e-n');
+  if(e.kind==='season'&&!e.months.length)return bad('Choose at least one month.','#e-m1');
+  if(e.kind!=='season'&&!Plan.valid(first))return bad('Choose the first day.','#e-first');
+  if(!(Number.isInteger(m)&&m>=0&&m<=999))return bad('Type the minutes as a whole number, or leave it empty.','#e-mins');
+  formMsg='';
+  const how=e.kind==='every'?{n,unit:e.unit}:e.kind==='season'?{months:[...e.months].sort((a,b)=>a-b)}:{},steps=e.steps.split('\n').map(s=>s.trim()).filter(Boolean);
+  const old=data.own[e.id],now=old&&shape(old,data.state[e.id]),edited=k=>!alike(e[k],now[k]);
+  const kindNew=old&&edited('kind'),oftenNew=old&&e.kind==='every'&&(kindNew||edited('n')||edited('unit')),monthsNew=old&&e.kind==='season'&&!kindNew&&edited('months'),firstNew=old&&e.kind!=='season'&&(kindNew||edited('first'));
+  const mine=k=>!e.was||!alike(e[k],e.was[k]); // only what was changed in the form is written
+  const ops=[{c:'own',id:e.id,fresh:!old,fn:o=>{
+    const v=o?{...o}:{why:'',needs:'any',level:1,area:'Our own jobs',at:now0};
+    if(!o||mine('name'))v.name=name;if(!o||mine('mins'))v.mins=m;if(!o||mine('steps'))v.steps=steps;
+    if(!o||kindNew||oftenNew||monthsNew){v.kind=e.kind;delete v.n;delete v.unit;delete v.months;Object.assign(v,how)}
+    // a job that gets other months starts from today, so a month that is already over is not suddenly late
+    if(e.kind==='season'){if(!o||kindNew||monthsNew)v.first=t}else if(!o||firstNew)v.first=first;
+    return v;
+  }}];
+  // The form shows this home's own interval, so it is now the job's. A new kind, or a new first day later than the last time, starts afresh; the record of work stays.
+  if(kindNew||oftenNew||monthsNew||firstNew)ops.push({c:'state',id:e.id,fn:s=>{
+    if(!s)return undefined;
+    const v={...s},forget=(...K)=>K.forEach(k=>delete v[k]);
+    if(kindNew||oftenNew)forget('n','unit');
+    if(kindNew)forget('skip','turn','snooze','open');
+    if(firstNew&&first>(s.last||''))forget('last','skip','turn','snooze','open');
+    if(kindNew&&e.kind==='once')forget('last');
+    if(monthsNew&&!(v.turn>=t))forget('turn','open');
+    return same(v,s)?undefined:orNull(v)}});
+  saving.add(e);const ok=await change(ops);saving.delete(e);
+  if(!ok){draw();if(document.activeElement===document.body)$('#ownform .go')?.focus({preventScroll:true});return}
+  const here=ui.draft===e&&['#new','#edit-'+e.id].includes(location.hash); // someone who went on to another page is left there
+  if(ui.draft===e)drop();else mem.set(e.key,null);
+  if(here)goTo('j-'+e.id,true);else draw();
+  toast('Saved '+name+'.');
+}
+function deleteOwn(id){
+  const j=findJob(id);if(!j?.own||confirmDel===id&&performance.now()-delTap<400)return; // a quick double tap is not a second thought
+  clearTimeout(delTimer);
+  if(confirmDel!==id){confirmDel=id;delTap=performance.now();draw();delTimer=setTimeout(()=>{confirmDel='';draw()},5000);return}
+  confirmDel='';mem.set('draft-'+id,null);goTo('jobs'); // its record of work stays under What we've done
+  act([{c:'state',id,fn:()=>null},{c:'own',id,fn:()=>null}],'Deleted '+j.name+'.');
+}
+function saveInterval(id){
+  const v=ui.iv,n=+v?.n,job=findJob(id);if(!v||v.id!==id||!job)return;
+  if(!(Number.isInteger(n)&&n>=1&&n<=99))return toast('Type a whole number, from 1 to 99.');
+  setState(id,old=>({...old,n,unit:v.unit}),()=>'Saved. '+nextWords(id)).then(ok=>{if(ok&&ui.iv===v){ui.iv=null;draw()}});
+}
+function turnOff(id){
+  const off=!data.state[id]?.off;
+  setState(id,old=>{const s={...old,off:true};if(!off)delete s.off;return Object.keys(s).length?s:null},()=>off?'Turned off.':'Turned back on. '+nextWords(id));
+}
+function copyList(){
+  const lines=logs().map(e=>longDay(e.day)+': '+e.name+(e.note?'. '+e.note:'')+(typeof e.cost==='number'?' ('+dollars(e.cost)+')':'')).join('\n');
+  const no=()=>toast('Your browser did not allow copying.');
+  try{navigator.clipboard.writeText(lines).then(()=>toast('Copied the list.'),no)}catch{no()}
+}
+
+/* ---------- drawing ----------
+   A page is made as text, then only what is different is changed on the screen. The boxes someone is typing in, the
+   button under a finger, folded sections and the scroll position all stay as they are. Things with an id are matched by it. */
+function morph(a,b){
+  if(a.nodeType!==1){if(a.data!==b.data)a.data=b.data;return}
+  for(const x of [...a.attributes])if(!b.hasAttribute(x.name)&&!(a.tagName==='DETAILS'&&x.name==='open'))a.removeAttribute(x.name);
+  for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);
+  if(a.tagName==='TEXTAREA'){if(a.value!==b.value)a.value=b.value;return}
+  const byId=new Map([...a.children].filter(e=>e.id).map(e=>[e.id,e])),wanted=new Set([...b.children].map(e=>e.id).filter(Boolean));let at=a.firstChild;
+  for(const n of [...b.childNodes]){
+    while(at&&at.id&&!wanted.has(at.id)){const x=at;at=at.nextSibling;x.remove()}
+    const m=n.id?byId.get(n.id):at&&!at.id&&at.nodeName===n.nodeName?at:null;
+    if(!m||m.nodeName!==n.nodeName)a.insertBefore(n,at);
+    else{if(m===at)at=at.nextSibling;else a.insertBefore(m,at);morph(m,n)}
+  }
+  while(at){const x=at;at=at.nextSibling;x.remove()}
+  if(a.tagName==='INPUT'&&/checkbox|radio/.test(a.type)){const c=b.hasAttribute('checked');if(a.checked!==c)a.checked=c}
+  else if((a.tagName==='INPUT'||a.tagName==='SELECT')&&a.value!==b.value)a.value=b.value;
+}
+let moved=-1e4,fresh=false,places={}; // moved: when another page or box last came up. fresh: the next page was asked for, not reached with Back. places: where each page was left
+/* over: the page being left is not kept for Back */
+function goTo(h,over){
+  if(location.hash==='#'+h)return;fresh=true;
+  if(over)try{return location.replace(location.href.split('#')[0]+'#'+h)}catch{}
+  location.hash=h;
+}
+function draw(back){
+  const t=today(),h0=location.hash.slice(1)||'now',setup=ready>0&&!HOME();
+  const h=ready<1?'_open':setup?'_setup':h0.startsWith('j-')||h0.startsWith('edit-')||['new','year','jobs','home'].includes(h0)?h0:'now';
+  drawnDay=t;nav.hidden=ready<1||setup;
+  const tab=/^(j-|edit-|new$)/.test(h)?'jobs':h;
+  nav.querySelectorAll('a').forEach(a=>{a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  let next=ready<0?`${H2('The planner could not open.')}<p style="margin:12px 0">Check your connection, then close this page and open it again. If that does not help, open your family link again.</p>`:ready<1?'<p>Opening your planner…</p>'
+    :setup?pages.setup():h==='new'?pages.form(''):h.startsWith('edit-')?pages.form(h.slice(5)):h.startsWith('j-')?pages.job(h.slice(2)):pages[h]();
+  if(lost&&ready>0)next='<p class="note" id="lost" style="margin:0 0 16px">This page has lost touch with the planner. Close it and open it again to see the latest.</p>'+next;
+  if(shown!==h){
+    const first=!shown||shown==='_open';if(!first){places[shown]={y:scrollY,open:[...main.querySelectorAll('details[open]')].map(e=>e.id)};moved=performance.now()}
+    shown=h;html=next;main.innerHTML=next;
+    const p=back===true&&places[h];if(p)p.open.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});
+    if(!first){scrollTo(0,p?p.y:0);if(!dlg.open)$('#main h2')?.focus({preventScroll:true})} // a screen reader starts at the new page's heading
+    return;
+  }
+  if(html===next)return;
+  html=next;const box=document.createElement('main');box.innerHTML=next;
+  // if the row whose button was just used goes away, the keyboard moves on to the row that takes its place
+  const el=document.activeElement,mine=el&&el!==document.body&&main.contains(el),mark=mine&&[...el.attributes].find(x=>x.name.startsWith('data-')&&x.value)?.name,i=mark?[...main.querySelectorAll('['+mark+']')].indexOf(el):-1;
+  for(const x of [...main.attributes])box.setAttribute(x.name,x.value);
+  $('#ownform>.row:last-child')?.before($('#formmsg'));morph(main,box);beside(); // (for drawing the reason goes back to its own place: otherwise the box that is being typed in is moved, and its cursor jumps to the start)
+  if(mine&&!main.contains(document.activeElement)&&!dlg.open){const same=el.id&&document.getElementById(el.id),L=mark?[...main.querySelectorAll('['+mark+']')]:[];(same||L[Math.min(i,L.length-1)]||$('#main h2'))?.focus({preventScroll:true})}
+}
+
+/* ---------- taps, typing and forms ---------- */
+/* The second half of a double tap must not land on whatever has just come up under the finger: another page, a box that opened or
+   closed, the form when it jumps to what is missing, or the place where the message bar was. This runs before everything else. */
+document.addEventListener('click',ev=>{
+  const now=performance.now(),b=spot.box,x=ev.clientX,y=ev.clientY;
+  if(now-moved<400||now-spot.at<400&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){ev.preventDefault();ev.stopImmediatePropagation()}
+},true);
+
+document.addEventListener('pointerdown',()=>{keys=false},true);
+document.addEventListener('keydown',ev=>{
+  const el=ev.target,k=ev.key;keys=(k==='Enter'||k===' ')&&el.tagName==='BUTTON';
+  if(toastEl.contains(el)){
+    if(k==='Escape')hideToast();
+    else if(k==='Tab'&&el===(ev.shiftKey?$('#undo'):toastEl.querySelector('button:last-child'))){ev.preventDefault();leaveToast()} // back to the list
+  }
+  // the return key goes on to the next box: these two forms are saved with their button only
+  else if(k==='Enter'&&!ev.isComposing&&el.tagName==='INPUT'&&['ownform','detailform'].includes(el.form?.id)){
+    ev.preventDefault();const L=[...el.form.elements].filter(x=>x.tagName!=='FIELDSET'&&!(x.type==='radio'&&!x.checked));L[L.indexOf(el)+1]?.focus();
+  }
+});
+let lastTap=-1e4;
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('a');if(a?.getAttribute('href')?.startsWith('#')&&a.hash!==location.hash)fresh=true;
+  const b=ev.target.closest('button');if(!b)return;const D=b.dataset;
+  if(b.id==='undo'||b.id==='second'){const f=b.id==='undo'?undo:second;hideToast();f?.();return}
+  if('jump'in D){const s=$('#s-late')||$('#s-week');s?.scrollIntoView();s?.querySelector('button').focus({preventScroll:true});return}
+  if(D.done||D.yes||D.notyet||D.rmlog||D.rmfact||D.off||D.back){ // the next row slides under the finger, so the second half of a double tap must not land on it
+    const now=performance.now();if(now-lastTap<500)return;lastTap=now;
+    D.done?markDone(D.done):D.rmlog?removeLog(D.rmlog):D.rmfact?act([{c:'facts',id:D.rmfact,fn:()=>null}],'Removed the line.').then(ok=>{if(ok)delete ui.typed['f-'+D.rmfact]}):D.off?turnOff(D.off):D.back?putBack(D.back):answer(D.yes||D.notyet,!!D.yes);
+  }
+  else if(D.later)openLater(D.later);
+  else if(D.snooze)snooze(D.id,D.snooze);
+  else if(D.skip)skipIt(D.skip);
+  else if('close'in D)shut();
+  else if(D.editlog)openDetails(D.editlog);
+  else if(D.savenotes)saveNotes(D.savenotes);
+  else if(D.savefact)saveFact(D.savefact);
+  else if(D.saveiv)saveInterval(D.saveiv);
+  else if(D.usual){ui.iv=null;setState(D.usual,old=>{const s={...old};delete s.n;delete s.unit;return Object.keys(s).length?s:null},()=>'Back to the usual. '+nextWords(D.usual))}
+  else if(D.del)deleteOwn(D.del);
+  else if('cancel'in D){const id=location.hash.startsWith('#edit-')?location.hash.slice(6):'';drop();goTo(id?'j-'+id:'jobs',true)}
+  else if('more'in D){ui.more+=30;draw()}
+  else if('copy'in D)copyList();
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target,D=t.dataset;
+  if(t.id==='find')ui.q=t.value;
+  else if('typed'in D){const k=t.id,s=stored(k);if(t.value===s)delete ui.typed[k];else ui.typed[k]={t:t.value,base:ui.typed[k]?ui.typed[k].base:s}}
+  else if(D.ft||t.name==='depth'){
+    if(D.ft)ui.form.has[D.ft]=t.checked;else ui.form.depth=+t.value;
+    if(!HOME())mem.set('setup',ui.form);
+  }
+  else if(D.iv){const id=location.hash.slice(3),j=findJob(id);if(!j)return;const iv=Plan.interval(j,data.state[id]);if(ui.iv?.id!==id)ui.iv={id,n:iv.n,unit:iv.unit};ui.iv[D.iv]=t.value}
+  else if(D.nf)ui.nf[D.nf]=t.value;
+  else if(D.month){const m=+D.month,e=ui.draft;e.months=e.months.filter(x=>x!==m);if(t.checked)e.months.push(m);formMsg='';keep()}
+  else if(D.e){ui.draft[D.e]=t.value;formMsg='';keep()}
+  else return;
+  draw();
+});
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target.id;
+  if(f==='setupform')makePlan();
+  else if(f==='homeform')saveHome();
+  else if(f==='factform')addFact();
+  else if(f==='ownform')saveOwn();
+  else if(f==='detailform')saveDetails();
+  else if(f==='snoozeform')snooze(ev.target.dataset.id,$('#snoozeday').value);
+});
+try{history.scrollRestoration='manual'}catch{}
+addEventListener('hashchange',()=>{const back=!fresh;fresh=false;if(dlg.open)shut();confirmDel='';formMsg='';draw(back)});
+/* the page is looked at again on another day: everything about "today" is worked out anew */
+const wake=()=>{if(document.visibilityState==='visible'&&today()!==drawnDay)draw()};
+document.addEventListener('visibilitychange',wake);addEventListener('pageshow',wake);addEventListener('focus',wake);
+
+/* ---------- opening ---------- */
+/* a new version of the page keeps everything someone was in the middle of */
+window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(ui)));
+const fail=()=>{if(ready)lost=true;else ready=-1;draw()};
+const start=async kept=>{
+  const f=mem.get('setup');if(f&&f.has)ui.form=f;
+  if(kept&&typeof kept==='object')ui={...ui,...kept};
+  draw();
+  const slow=setTimeout(()=>{if(!ready)fail()},12000);
+  try{db=await window.claude?.use('db')}catch{}
+  if(!db){clearTimeout(slow);return fail()}
+  // one subscription for each collection, for as long as the page is open
+  for(const c of NAMES)db.collection(c).onSnapshot(s=>{
+    const cached=s.metadata?.fromCache,none=c==='home'&&!s.docs.some(d=>d.id==='main');
+    // Old copies kept by the phone are not trusted before the first real answer, and never to say that there is no plan yet.
+    // (known: the family site is sure that this phone has had the list, and says on the screen that the copy may be old)
+    if(none?cached!==false:cached&&!got[c]&&!s.metadata.known)return;
+    srv[c]={};s.docs.forEach(d=>{const v=d.data();if(Object.keys(v).length)srv[c][d.id]=v});got[c]=1;if(busy&&busy.c===c&&!same(srv[c][busy.id]??null,busy.was))busy.heard=true;rebuild();
+    if(HOME()&&(shown==='_setup'||mem.get('setup'))&&!pend.length){ui.form={has:{}};mem.set('setup',null)} // set up on another phone: these ticks are no longer needed
+    if(NAMES.every(n=>got[n])){clearTimeout(slow);if(ready<1)ready=1;draw()}
+  },fail);
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

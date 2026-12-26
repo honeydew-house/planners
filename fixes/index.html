@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-5svv+rmsFNXK0k1E2Oy+eRAUVTQbM95fhnId8WbH1H8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Household Problem Solver</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planners">
+<meta name="theme-color" content="#0b1b52">
+<link rel="icon" href="../icon-192.png?v=86ac004d">
+<link rel="apple-touch-icon" href="../icon-180.png?v=69a7153b">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=d8ad5c81">
+<style>
+:root{--sky:#011855;--tabs:2;--amber:light-dark(#855600,#f2bf62);--bar:light-dark(#3f58aa,#93a6ea);--edge:light-dark(#e3a79f,#8d4a4c)}
+main{max-width:932px}main p,main li{max-width:70ch}main>h2{margin-top:6px}h2{text-wrap:balance}
+/* one picture of the strip: --n says which, --p how big */
+.pic{display:block;flex:none;width:var(--p);height:var(--p);background:url(tools.webp?v=a357074a) calc(var(--n)*-1*var(--p)) 0/calc(var(--p)*10) var(--p) no-repeat}
+/* the verdict always has its words beside its colour */
+.diy{--v:var(--good)}.diy_with_care{--v:var(--amber)}.call_pro{--v:var(--red)}
+.v{display:inline-block;flex:none;border:1.5px solid var(--v);color:var(--v);background:var(--card);border-radius:99px;padding:0 10px;font-size:14px;font-weight:500;line-height:1.7}
+.back{display:flex;flex-wrap:wrap;column-gap:6px;align-items:center;margin:-10px 0 4px}.back a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
+
+/* the box: a hidden copy of the words makes it grow, from two rows to about six */
+.ask{position:relative;display:grid;margin-top:12px}
+.ask textarea,.ask::after{grid-area:1/1;font:inherit;font-size:18px;line-height:1.45;padding:13px 14px;border-width:2px;border-style:solid;border-radius:16px;min-height:82px;max-height:187px;resize:none}
+.ask::after{content:attr(data-t)" ";box-sizing:border-box;white-space:pre-wrap;visibility:hidden;overflow:hidden}
+.ask.on textarea,.ask.on::after{padding-right:76px}
+#clear{position:absolute;top:4px;right:4px;border:0;background:none;color:var(--soft);padding:8px 12px;text-decoration:underline;text-underline-offset:3px}
+#hits:not(:empty),#else:not(:empty){margin-top:16px}
+.hit{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;margin-top:10px;text-decoration:none}
+.hit b{font-weight:600;font-size:17px;line-height:1.3}.one{flex:1 1 100%;color:var(--soft);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hot{border:2px solid var(--red);border-left-width:8px;border-radius:16px;padding:12px 14px 14px;margin-bottom:18px;background:var(--card)}.hot h3{color:var(--red)}.tel{white-space:nowrap}.hot .hit{border-color:var(--edge)}.hot .one{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#hear{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)} /* only for a screen reader */
+@media(hover:hover){.hit:hover,.now a:hover,.kind:hover,.card:hover{border-color:var(--soft)}}
+
+.now,.kinds,.acts{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:14px}
+.now a{border:1.5px solid var(--edge);border-left:7px solid var(--red);border-radius:14px;min-height:60px;padding:8px 10px;justify-content:flex-start;font-weight:600;line-height:1.25}
+.kind{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;text-decoration:none;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 8px 12px;line-height:1.3}.kind b{font-weight:600;margin-top:8px}
+@media(min-width:700px){.now{grid-template-columns:repeat(3,1fr)}.kinds{grid-template-columns:repeat(4,1fr);gap:14px}.acts{display:flex;flex-wrap:wrap}}
+
+/* a write-up */
+.sum{margin-top:10px;font-size:18px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:1.5px;background:var(--line);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;margin:18px 0 8px}
+.four div{background:var(--card);padding:11px 14px}.four dt{color:var(--soft);font-size:14px}.four dd{margin:0;font-weight:600;font-size:17px;line-height:1.3}
+@media(min-width:700px){.four{grid-template-columns:repeat(4,1fr)}}
+.care{padding:14px 16px;border-radius:16px}.care h3{border:0;padding:0}
+.cause{margin-top:14px}.cause div{display:flex;justify-content:space-between;gap:12px;font-weight:600;line-height:1.3}.cause span+span{flex:none}.cause i{display:block;height:9px;border-radius:9px;background:linear-gradient(var(--bar) 0 0) 0/var(--w) 100% no-repeat var(--line);margin:6px 0 5px}
+.steps{list-style:none;padding:0;margin:4px 0 0}.steps li{max-width:none;padding:0;border-bottom:1px solid var(--line)}
+.steps label{display:flex;gap:14px;padding:13px 0;cursor:pointer}.steps span{max-width:68ch}.steps b{display:block;font-weight:600;font-size:17px;line-height:1.35;padding-top:3px}
+.steps input{appearance:none;flex:none;width:30px;height:30px;min-height:30px;padding:0;margin:0;border:2px solid var(--soft);border-radius:9px;cursor:pointer;background-color:var(--card)}
+.steps input:checked{background:#2c6b3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5 9-11'/%3E%3C/svg%3E") center/21px no-repeat;border-color:#2c6b3c}
+.steps input:checked+span{color:var(--soft)}.steps input:checked+span b{text-decoration:line-through;text-decoration-thickness:1.5px}
+.big{font-size:18px}.big b{font-size:20px}.big input{width:36px;height:36px;min-height:36px}
+#s-steps h3{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px}h3 small{font-weight:500;font-size:14px;color:var(--soft);align-self:center}
+.acts>*,.call{text-wrap:balance;line-height:1.3}.acts .go,.acts:has(.go)>:last-child:nth-child(even),.acts:not(:has(.go))>:last-child:nth-child(odd){grid-column:1/-1}.acts .go{min-height:52px;font-size:17px}.call{display:flex;text-align:center;min-height:64px;font-size:20px;font-weight:600;margin-top:12px;border-radius:16px}
+.need{display:grid;gap:18px 36px;margin-top:12px}@media(min-width:700px){.need{grid-template-columns:2fr 3fr}}.need h4{margin:0;font-weight:600}
+.buy{list-style:none;padding:0;margin:4px 0 0}.buy li{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:8px 0}.buy span+span{flex:none;max-width:45%;color:var(--soft);text-align:right}
+.fact{margin-top:14px;display:grid;gap:6px;justify-items:start}.fact .row{width:100%}.fact input{flex:1 1 180px}.fact .whole{flex-basis:100%}.fact b,.fact label{font-weight:500}.fact strong{font-size:20px;font-weight:600;line-height:1.35}
+#s-known .fact{grid-template-columns:1fr auto;column-gap:12px;align-items:center}#s-known .fact>*{grid-column:1/-1}#s-known .fact>b{grid-column:1}#s-known .fact>.small{grid-area:1/2}
+/* a number or a link in a line of words: the line stays as it is, but a finger has as much room as on a button */
+a[href^="tel:"]:not(.btn),main .note a{padding:12px 0;white-space:nowrap}#from ul{list-style:none;padding:0}#from a{display:flex;align-items:center;min-height:44px}
+.small{min-height:44px;padding:4px 14px;font-size:15px}.said{border-left:4px solid var(--line);padding-left:12px;margin-top:12px;white-space:pre-line}
+
+/* work orders */
+.cards{display:grid;gap:12px;margin-top:14px}@media(min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:grid;align-content:start;gap:5px;justify-items:start;background:var(--card);border:1.5px solid var(--line);border-left:8px solid var(--v);border-radius:16px;padding:13px 16px;text-decoration:none}.card b{font-weight:600;font-size:18px;line-height:1.3}
+.happy{display:flex;gap:16px;align-items:center;background:var(--card);border:1.5px solid var(--good);border-radius:16px;padding:14px 16px;margin-top:16px}.happy h3{color:var(--good)}.happy button{margin-top:10px}
+.none{text-align:center;padding:30px 0;display:grid;justify-items:center;gap:14px}.none p{max-width:40ch}
+/* waiting for Claude */
+.work{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}.work div{flex:1 1 190px}.work h3{border:0;padding:0}
+.work .pic{transform-origin:20% 85%;animation:knock 1s ease-in infinite}@keyframes knock{0%,100%{transform:rotate(-14deg)}45%{transform:rotate(12deg)}55%{transform:rotate(8deg)}}
+.photo{position:relative}.photo img{display:block;width:92px;height:92px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line)}.photo button{position:absolute;top:-10px;right:-10px;width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+@media(prefers-reduced-motion:reduce){.work .pic{animation:none}}
+</style>
+<style>#allp{display:flex;align-items:center;min-height:44px;padding:0 16px;background:#0b1b52;color:#fff3d6;font:500 15px/1.3 Fredoka,system-ui,sans-serif;text-decoration:none}#allp:focus-visible{outline:3px solid #4b8fe0;outline-offset:-3px}.instore #allp{display:none}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}</style>
+</head>
+<body>
+<a id="allp" href="../">‹ All planners</a>
+<header><i></i><i></i><h1>Problem solver</h1></header>
+<nav aria-label="Pages"><a href="#fix">Find a fix</a><a href="#orders">Work orders</a></nav>
+<main id="main"><p>Opening…</p></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<p id="hear" role="status"></p>
+<script src="../family-db.js?v=930913d6" data-stay></script>
+<script src="app.js?v=7d8789c3"></script>
+<script src="fixes.js?v=e77c2a72"></script>
+<script src="match.js?v=d1faf319"></script>
+<script>
+{
+const {$,esc,day,nice,newId,memory,toast,hush,shift,show,close,paint,store,words}=App;
+const main=$('#main'),mem=memory('fixer'),family=!!window.Family; // family: the web address, where the shopping lists of the meal planner are in the same database
+const S=store(['orders','facts',...family?['lists','items']:[]],news);
+const VERDICT={diy:'Do it yourself',diy_with_care:'Do it with care',call_pro:'Call a pro'};
+const WHERE=['Not sure','Kitchen','Bathroom','Basement','Bedroom / living area','Laundry','Garage','Attic / roof','Exterior / yard','Whole house'],SKILL=['Beginner','Handy','Experienced'];
+const PRICES=[['Canada|CAD','Canada (CAD)'],['United States|USD','United States (USD)'],['United Kingdom|GBP','United Kingdom (GBP)'],['Australia|AUD','Australia (AUD)']];
+const count=(n,w)=>n+' '+w+(n===1?'':w.endsWith('x')?'es':'s'),clip=(s,n)=>s.slice(0,n).replace(/[\ud800-\udfff]/gu,'').trim(); // (never half an emoji: an address cannot hold one)
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/* What the database itself has now, and not the copy that this phone kept. It fails when that cannot be reached. On Claude a read can give the copy first, with the
+   newest right behind it, so there it listens a few seconds more. (The family site has waited already) */
+const real=async c=>{
+  const C=(await claude.use('db')).collection(c);let s=await C.get();
+  if(s.metadata?.fromCache)s=family?0:await new Promise(yes=>{let stop=()=>{};const end=s=>{clearTimeout(t);stop();yes(s)},t=setTimeout(end,6000);stop=C.onSnapshot(s=>{if(!s.metadata?.fromCache)end(s)},()=>end())});
+  if(!s)throw 0;return Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))};
+/* For a message that comes when something is done: tell=later() at the start, tell(words) at the end. When an Undo was offered in the meantime the message waits, and does not push it away */
+const later=(was=$('#undo'))=>function tell(t,back){const u=$('#undo');if(u&&u!==was&&!$('#toast').hidden)setTimeout(tell,500,t,back);else toast(t,back)};
+
+/* What someone is in the middle of, kept on this phone for a reload.
+   text, where: the box on Find a fix.  checks: steps checked off in a ready-made fix that is not a work order yet, and when (at).
+   typed: words in the other boxes that are not saved yet (t), each with what was stored when the typing began (base) and what this phone sent last (sent).
+   mine: the notes this phone saved last, see crossed().  unsaved: work orders, or what is new in one, that the database has not taken yet, and sent: what of it was on its way last.
+   facts: the house notes as last seen, because the day the water pours in may be the day the connection is gone */
+const ui={text:'',where:WHERE[0],skill:SKILL[0],prices:PRICES[0][0],checks:{},typed:{},mine:{},unsaved:{},sent:{},facts:{}};
+try{const r=localStorage.getItem('hps.region');if(PRICES.some(p=>p[0]===r))ui.prices=r}catch{} // chosen on the page before this one
+const texts=m=>Object.fromEntries(Object.entries(m).map(([id,v])=>[id,JSON.stringify(v)])),last={}; // last: what this tab read or wrote last
+for(const k in ui){
+  const v=mem.get(k),map=typeof ui[k]==='object';
+  if(v&&typeof v===typeof ui[k])ui[k]=map?Object.fromEntries(Object.entries(v).filter(x=>x[1])):v;
+  last[k]=map&&texts(ui[k]);
+}
+/* The same page may be open in another tab, with something of its own in the middle. So only what was changed in this one is written */
+const keep=(...names)=>names.forEach(k=>{
+  if(!last[k])return mem.set(k,ui[k]);
+  const all={...mem.get(k)},now=texts(ui[k]);
+  for(const id in{...last[k],...now})if(now[id]!==last[k][id]){if(id in now)all[id]=ui[k][id];else delete all[id]}
+  last[k]=now;mem.set(k,all);
+});
+
+/* ---------- write-ups and work orders ---------- */
+const str=(v,d='',max=1500)=>typeof v==='number'?String(v):typeof v==='string'&&clip(v.trim(),max)||d;
+const list=(v,max,f=x=>str(x))=>(Array.isArray(v)?v:[]).slice(0,max).map(f).filter(Boolean);
+/* A write-up from Claude or from the database: every field is there, is of the right kind and has an end */
+function tidy(t){
+  if(!t||typeof t!=='object')t={};
+  return{title:str(t.title,'Household problem',400),summary:str(t.summary,'',1000),verdict:Object.hasOwn(VERDICT,t.verdict)?t.verdict:'diy_with_care',
+    difficulty:str(t.difficulty,'Unknown'),time:str(t.time,'Unknown'),diy_cost:str(t.diy_cost,'Unknown'),pro_cost:str(t.pro_cost,'Unknown'),
+    safety:list(t.safety,10),causes:list(t.causes,6,c=>str(c?.cause)&&{cause:str(c.cause),likelihood:Math.max(0,Math.min(100,Math.round(parseFloat(c.likelihood))||0)),check:str(c.check)}),
+    steps:list(t.steps,12,s=>typeof s==='string'?str(s)&&{title:str(s),detail:''}:str(s?.title||s?.detail)&&{title:str(s.title||s.detail),detail:s.title?str(s.detail):''}),
+    tools:list(t.tools,20),materials:list(t.materials,20,m=>typeof m==='string'?str(m)&&{item:str(m),cost:''}:str(m?.item)&&{item:str(m.item),cost:str(m.cost)}),
+    call_pro_if:list(t.call_pro_if,10),questions:list(t.questions,5),
+    // only ready-made ones have these
+    name:str(t.name),urgent:t.urgent===true,who_to_call:str(t.who_to_call),prevent:str(t.prevent),facts:list(t.facts,9),call:list(t.call,4,c=>str(c?.tel)&&{label:str(c.label,str(c.tel)),tel:str(c.tel)})};
+}
+const BLANK={from:'',problem:'',where:'',t:{},on:'',at:0,note:'',fixed:false,fixedOn:'',worked:'',cost:''};
+/* as it is, with what could not be saved yet laid over it. (Of some only a part is here until the list has come: that is not shown as if it were all) */
+const stored=id=>{const o=S.get('orders',id),u=ui.unsaved[id];return o||u?.on||u?.t&&S.state!=='opening'?{...BLANK,...o,...u}:null};
+const order=id=>{const o=stored(id);return o&&{...o,id,t:tidy(o.t)}};
+const orders=()=>[...new Set([...Object.keys(S.all('orders')),...Object.keys(ui.unsaved)])].map(order).filter(Boolean).sort((a,b)=>(+b.at||0)-(+a.at||0));
+const openOne=f=>orders().find(o=>o.from===f.id&&!o.fixed);
+/* the fix or the work order that is on the screen: {t, o}. A fix with an open work order shows and changes the checks of that order */
+function here(h=at()){
+  if(h.startsWith('w-')){const o=order(h.slice(2));return{o,t:o?.t}}
+  const f=FIXES.find(f=>'f-'+f.id===h);return{f,o:f&&openOne(f),t:f};
+}
+/* Steps checked off here in a ready-made fix. They still show when the other phone makes a work order of it, and go along with the next check in that. They are
+   forgotten once it is fixed, and after a month, or in an emergency after a day: the next time has to start at step 1 */
+const own=({f,o})=>{
+  const id=f?f.id:o.from,{at,...done}=ui.checks[id]||{};
+  return !o?.fixed&&at>Date.now()-(FIXES.find(f=>f.id===id)?.urgent?1:30)*864e5&&!Object.values(S.all('orders')).some(w=>w.from===id&&w.fixed&&w.at>at)?done:{};
+};
+const checked=(x,i)=>({...own(x),...x.o})['s'+i]===true;
+const canSave=()=>S.state==='ready'||(toast(S.state==='opening'?'Still opening. Try again in a moment.':S.state==='none'?words.none:words.shut),false);
+/* What could not be saved waits in ui.unsaved: a whole work order (then it has its day, on), or what is new in one that Claude wrote up again. Changes to a whole one,
+   and checks of the new steps, wait with it.
+   sure: when the list does not show it, it may be stored all the same, or only a part of it is here. Then the list has to come first, or the rest would be wiped out */
+const sure=id=>!!S.get('orders',id)||!!ui.unsaved[id]?.on&&!ui.sent[id]||canSave();
+function alter(id,up){
+  const u=ui.unsaved[id];
+  if(!u||!u.on&&S.get('orders',id)&&!Object.keys(up).some(k=>k in u||/^s\d/.test(k)))return S.change([{c:'orders',id,up}]);
+  if(!u.on&&!sure(id))return Promise.resolve(false);
+  Object.assign(u,up);keep('unsaved');redraw();return Promise.resolve(true);
+}
+const saving=new Set,waits=id=>!!ui.unsaved[id]&&!saving.has(id); // saving: on its way just now
+/* Is it there now? The answer to a save can get lost although it was stored, so this is also asked at every piece of news.
+   Then only what was changed on this phone since it was sent still waits. The other phone may have worked in it already */
+const arrived=(id,ok)=>{
+  const u=ui.unsaved[id],s=ui.sent[id]||u,o=S.get('orders',id),is=k=>k==='t'?same(tidy(o.t),tidy(s.t)):k==='problem'?both(o.problem,s.problem)===both(o.problem):same(o[k],s[k]);
+  if(!u||saving.has(id)||!ok&&!(o&&(s.on||(s.t?['t','problem']:Object.keys(s)).every(is))))return;
+  for(const k in u)if(same(u[k],s[k]))delete u[k];
+  if(!Object.keys(u).length)delete ui.unsaved[id];
+  delete ui.sent[id];keep('unsaved','sent');
+};
+/* saves what waits. Until that has really worked it stays on the phone */
+async function put(id){
+  if(saving.has(id)||!sure(id))return false;
+  saving.add(id);let ok=false;
+  if(ui.sent[id]&&!S.get('orders',id)&&await real('orders').then(L=>L[id],()=>1))toast('Still connecting. Try again in a moment.'); // (the list on the screen can be an old one)
+  else if(ui.unsaved[id]){
+    const u=ui.unsaved[id],o=S.get('orders',id);if(o&&u.problem)u.problem=both(o.problem,u.problem);
+    const up=App.clone(u),going=S.change([{c:'orders',id,...o||!up.t?{up}:{set:{...BLANK,on:day(),at:Date.now(),...up}}}]);
+    if(S.get('orders',id)){ui.sent[id]=up;keep('sent')} // (without a database nothing was sent)
+    ok=await going;
+  }
+  saving.delete(id);arrived(id,ok);
+  if(!ok&&!ui.unsaved[id]&&S.get('orders',id)){ok=true;hush()} // only the answer got lost
+  if(ok&&ui.unsaved[id])return put(id);
+  redraw();return ok;
+}
+/* the problem with every detail that either of you added */
+const both=(...L)=>[...new Set(L.join('\n\n').split('\n\n'))].filter(Boolean).join('\n\n');
+async function saveFix(f){
+  if(!canSave())return;
+  const tell=later(),{words:w,sources,group,...t}=f,said=ui.text.trim(),mine=said&&[...Match.urgent(asked(said),FIXES),...Match.find(asked(said),FIXES)].includes(f),id=newId('w');
+  ui.unsaved[id]={...BLANK,from:f.id,problem:mine?said:'',where:mine?ui.where:'',t,on:day(),at:Date.now(),...own({f})};delete ui.checks[f.id];
+  if(mine)Object.assign(ui,{text:'',where:WHERE[0]}); // what was typed is in the work order now
+  keep('unsaved','checks','text','where');
+  const saved=put(id);goTo('w-'+id);if(await saved)tell('Saved. You both see it under Work orders.');
+}
+async function remove(o){
+  if(!sure(o.id))return;
+  const kept=ui.unsaved[o.id],sent=ui.sent[o.id],doc=S.get('orders',o.id),lay=()=>{if(kept)ui.unsaved[o.id]=kept;if(sent)ui.sent[o.id]=sent;keep('unsaved','sent');draw()};
+  if(job?.id===o.id)stop();
+  goTo('orders');delete ui.unsaved[o.id];delete ui.sent[o.id];keep('unsaved','sent');draw();
+  if(!doc||await S.change([{c:'orders',id:o.id,del:true}]))toast('Deleted.',()=>{lay();return doc?S.change([{c:'orders',id:o.id,set:doc}]):true});else lay();
+}
+/* The page before this one kept its work orders on the phone. They are brought in once, and the old list stays where it is.
+   Both phones may have a WO-0001 of the same day, so the id also has a number made from the words */
+async function bringIn(){
+  let L;try{if(!localStorage.getItem('hps.moved'))L=JSON.parse(localStorage.getItem('hps.tickets.v1'))}catch{}
+  if(!Array.isArray(L))return;
+  const ops=L.filter(x=>x?.t).map(x=>{
+    const d=new Date(x.date),on=isNaN(d)?'':day(d),t=tidy(x.t),problem=str(x.problem,'',4000);
+    return{c:'orders',id:'w'+`${x.id}${x.date}`.replace(/[^a-z0-9]/gi,'').slice(0,40)+[...problem+t.title].reduce((n,c)=>(n*31+c.charCodeAt(0))%1679616,7).toString(36),
+      set:{...BLANK,problem,where:str(x.area),t,on,at:on?+d+(parseInt(String(x.id).replace(/\D/g,''))||0):0,...Object.fromEntries(t.steps.flatMap((s,i)=>x.done?.[i]===true?[['s'+i,true]]:[]))}};
+  }).filter(o=>!S.get('orders',o.id));
+  if(ops.length&&!await S.change(ops))return hush(); // it is tried again at the next visit
+  try{localStorage.setItem('hps.moved','1')}catch{}
+  if(ops.length)later(null)('Brought in '+count(ops.length,'old work order')+'.');
+}
+
+/* ---------- asking Claude ---------- */
+let can,room=null,job=null,trouble=null,photos=[]; // can: undefined until it is known, null without Claude. room: what it says about photos. job: the question that is running. trouble: why the last one failed
+const faces=new Map,face=f=>{if(!faces.has(f))faces.set(f,URL.createObjectURL(f));return faces.get(f)};
+const TROUBLE={not_granted:'Claude was not given permission to answer on this page. Allow it when asked, then try again.',rate_limited:'Too many questions just now. Wait a while and try again.',session_expired:'Your sign-in to Claude ran out. Sign in again, then try once more.',
+  image_rejected:'That photo could not be used. Try another one.',refused:'Claude could not answer that. Try describing it another way.',empty_completion:'Claude could not answer that. Try describing it another way.',
+  cut:'The answer was cut off. Shorten the description and try again.',unreadable:"The answer came back in a form this page couldn't read. Try again.",other:'That did not go through. Check your connection and try again.'};
+const question=(problem,where,old,pics)=>{const[country,money]=ui.prices.split('|');return[
+  'You are a seasoned home-repair advisor writing a work order for a homeowner.',
+  'Diagnose the household problem below and write a practical, specific fix.',
+  '',
+  'Problem: '+problem,
+  ...old?[`An earlier write-up of this problem was called "${old.t.title}".${old.t.questions.length?' It asked: '+old.t.questions.join(' '):''} Take the added detail into account.`]:[],
+  ...pics?['The photos show the problem. Say in the summary what you see in them that matters.']:[],
+  'Location in the home: '+(where||WHERE[0]),
+  'Homeowner skill level: '+ui.skill,
+  `Country: ${country}. Give all costs as ranges in ${money} with a currency symbol, using typical current retail prices and trade rates there. Use the measurement units and electrical and plumbing conventions common in that country.`,
+  '',
+  'Rules:',
+  '- Be concrete: name part types, sizes, and what to look for. No filler.',
+  '- Use plain words and explain a part the first time you name it.',
+  '- Rank 2 to 4 likely causes. Likelihood values are whole percentages that sum to roughly 100.',
+  '- verdict is one of: diy, diy_with_care, call_pro. Use call_pro for gas leaks or gas appliances, work inside an electrical panel or on fixed wiring beyond like-for-like swaps, structural movement, suspected asbestos or major mould, roof work at height, sewer backups, and anything where a mistake risks fire, flooding or injury. When the verdict is call_pro, the steps are only the safe things to do now (isolate, contain, document) and what kind of trade to call.',
+  '- If the description suggests immediate danger (gas smell, sparking, active flooding, carbon monoxide), the first safety item must say what to do right now.',
+  '- Small children may be in the house: say when to keep them away or lock something up.',
+  '- 3 to 8 steps, in order, each with a short imperative title and one or two sentences of detail.',
+  '- Do not repeat a warning in every step.',
+  '- questions: up to 3 short questions whose answers would change the diagnosis. Empty array if none.',
+  '',
+  'Reply with ONLY a JSON object, no markdown fence and no commentary, in exactly this shape:',
+  '{"title": string (max 7 words), "summary": string (2 to 3 sentences), "verdict": "diy"|"diy_with_care"|"call_pro", "difficulty": string (1 to 3 words), "time": string, "diy_cost": string, "pro_cost": string, "safety": [string], "causes": [{"cause": string, "likelihood": number, "check": string}], "steps": [{"title": string, "detail": string}], "tools": [string], "materials": [{"item": string, "cost": string}], "call_pro_if": [string], "questions": [string]}'
+].join('\n')};
+const answer=s=>{try{s=String(s);const t=tidy(JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1)));return t.steps.length||t.summary?t:null}catch{return null}};
+function stop(){job?.stop.abort();job=null;shift();draw()}
+/* Without an id: writes up the problem in the box on Find a fix. With one: writes that work order up again, with what was added to it */
+async function solve(id=''){
+  const old=id&&order(id),box='more-'+id,said=(id?typed(box):ui.text).trim(),page=at(),pics=id?[]:photos,where=old?old.where:ui.where;
+  if(job||!can||!said)return;
+  const tell=later(),me=job={id,say:'Thinking it through.',stop:new AbortController},problem=old?old.problem+(old.problem?'\n\n':'')+'Added detail: '+said:said;
+  trouble=null;shift();draw();
+  let t=null,why='';
+  try{
+    const r=await can(question(problem,where,old,pics.length),{modelTier:'default',cache:false,signal:me.stop.signal,...pics.length&&{images:pics},onText:p=>{
+      const n=p?.text?.length||0,say=n?n<400?'Ranking the likely causes.':n<1200?'Writing the steps.':'Pricing parts and labour.':me.say;
+      if(job===me&&say!==me.say){me.say=say;redraw()}
+    }});
+    t=answer(r?.text);if(!t)why=r?.truncated?TROUBLE.cut:TROUBLE.unreadable;
+  }catch(e){why=e?.code==='cancelled'?'':Object.hasOwn(TROUBLE,e?.code)?TROUBLE[e.code]:TROUBLE.other}
+  if(job!==me)return; // it was stopped
+  job=null;
+  const still=at()===page&&(id?typed(box):ui.text).trim()===said; // nobody is pulled away from another page, or from a second problem
+  if(!t){trouble=why&&{id,why};if(why&&at()!==page)tell(why);shift();draw();if(at()===page&&!document.activeElement.matches('input,textarea'))main.querySelector('p[role=alert]')?.scrollIntoView({block:'nearest'});return}
+  const was=id&&stored(id),to=was?id:newId('w'),marks=(o,to)=>Object.fromEntries(Object.keys(o||{}).filter(k=>/^s\d+$/.test(k)&&o[k]===true).map(k=>[k,to])); // (one that was deleted in the meantime comes back as a new one)
+  ui.unsaved[to]=was?{...ui.unsaved[id],problem,t,...marks(was,false)}:{...BLANK,problem,where,t,on:day(),at:Date.now(),...pics.length&&{photos:pics.length}};
+  if(!id)photos=[];if((id?typed(box):ui.text).trim()===said){if(id)delete ui.typed[box];else{ui.text='';ui.where=WHERE[0]}}
+  keep('unsaved','typed','text','where');
+  if(still){goTo('w-'+to);if(!document.activeElement.matches('input,textarea'))scrollTo(0,0)} // (not away from someone who is writing a note meanwhile)
+  shift();const ok=await put(to);
+  const back=was&&ok&&(()=>alter(id,{problem:was.problem,t:was.t,...marks(stored(id),false),...marks(was,true)}));
+  if(!still)tell('Your fix is written up. It is under Work orders.',back);else if(back)tell('Written up again. The checks start over.',back);
+}
+
+/* ---------- boxes that are typed in: fact-<key>, and for a work order note-<id>, more-<id>, worked-<id> and cost-<id> ---------- */
+const now=k=>{const[,kind,id]=/^(\w+?)-(.*)$/.exec(k)||[];return kind==='fact'?ui.facts[id]||'':String(stored(id)?.[kind]??'')}; // what is stored
+const typed=k=>ui.typed[k]?ui.typed[k].t:now(k),changed=k=>!!ui.typed[k]&&ui.typed[k].t!==now(k);
+const clash=k=>changed(k)&&![ui.typed[k].base,ui.typed[k].sent].includes(now(k))?`<p class="note sm" style="margin-top:8px">This was changed on the other phone in the meantime. Saving puts yours in its place. ${now(k)?`It now says: \u201c${esc(now(k))}\u201d`:'It is empty now.'}</p>`:'';
+/* Both of you save the same note at the same moment: the later one wins, and nobody has seen what it replaced. So this phone remembers what it saved last. When
+   something else stands there that was written before ours, or within five seconds of it, our words come back into the box, with the message above.
+   (It asks the database itself: for a moment the page can still show what was there before) */
+const crossed=async()=>{
+  for(const k in ui.mine){
+    const m=ui.mine[k],id=k.slice(5),fact=k.startsWith('fact-');if(now(k)===m.t||going[k])continue;
+    const d=await real(fact?'facts':'orders').then(L=>L[id]||{},()=>0),is=d&&(fact?d.text:d.note);if(!d||is===m.t||going[k]||ui.mine[k]!==m)continue;
+    const when=fact?d.at:d.noteAt;if(is&&when!==m.at&&when<m.at+5000)ui.typed[k]??={t:m.t,base:m.t};
+    delete ui.mine[k];keep('typed','mine');redraw();
+  }
+};
+const going={}; // boxes whose words are on their way to the database, each with its latest save
+async function saveTyped(k,save){
+  const tell=later(),t=typed(k).trim(),at=Date.now(),me=going[k]={};ui.typed[k].sent=t; // or our own save would look like news from the other phone
+  const ok=await save(t,at),still=going[k]===me; // still: the box was not opened or saved again meanwhile
+  if(still)delete going[k];
+  if(ok){ui.mine[k]={t,at};if(ui.typed[k]){if(still&&ui.typed[k].t.trim()===t)delete ui.typed[k];else ui.typed[k].base=t}}
+  keep('typed','mine');redraw();if(ok)tell(waits(k.slice(5))?'Kept on this phone. This work order is not saved yet.':'Saved.');
+  crossed();return ok; // (the news of the other phone's words may have come in the same moment as the answer to ours)
+}
+const saveNote=id=>saveTyped('note-'+id,(note,noteAt)=>alter(id,{note,noteAt}));
+const touched=new Map,touch=key=>touched.has(key)||touched.set(key,!!now('fact-'+key)); // house notes that someone typed in or opened since this page came up, and whether anything was written down then
+const saveFact=key=>canSave()&&saveTyped('fact-'+key,(text,at)=>{
+  touch(key);const old=S.get('facts',key); // the same documents as in the home upkeep planner
+  return S.change([{c:'facts',id:key,...old?{up:{text,at}}:{set:{label:FACTS.find(f=>f[0]===key)[1],text,at}}}]);
+});
+
+/* what was typed for a work order that is gone */
+const leftover=id=>['note','more','worked','cost'].map(k=>String(ui.typed[k+'-'+id]?.t??ui.unsaved[id]?.[k]??'').trim()).filter(Boolean).join('\n\n');
+
+/* ---------- words to take along ---------- */
+const link=(where,w)=>`target="_blank" rel="noopener" href="https://www.${where}${encodeURIComponent('how to fix '+clip(w.replace(/\s+/g,' '),150))}"`;
+const google=w=>link('google.com/search?q=',w),youtube=w=>link('youtube.com/results?search_query=',w);
+function copy(text,say){
+  const no=()=>{show('Copy it yourself',`<h2 tabindex="-1" autofocus>Copy it yourself</h2><p style="margin:12px 0">Copying was not allowed here. Press and hold the words (on a computer, click in them and press Ctrl and A), then copy.</p><textarea readonly style="height:40dvh">\n${esc(text)}</textarea><div class="row" style="margin-top:12px"><button data-close>Close</button></div>`)};
+  try{navigator.clipboard.writeText(text).then(()=>toast(say),no)}catch{no()}
+}
+const listText=t=>t.materials.map(m=>'- '+m.item+(m.cost?'  '+m.cost:'')).join('\n');
+const asText=t=>[t.title.toUpperCase(),VERDICT[t.verdict]+`. Difficulty: ${t.difficulty}. Time: ${t.time}. Do it yourself: ${t.diy_cost}. A pro: ${t.pro_cost}.`,'\n'+t.summary,
+  ...(t.call||[]).map(c=>c.label+': '+c.tel),
+  ...[['BEFORE YOU START',t.safety.map(s=>'- '+s)],['LIKELY CAUSES',t.causes.map(c=>`- ${c.cause} (${c.likelihood}%). ${c.check}`)],['STEPS',t.steps.map((s,i)=>i+1+'. '+s.title+(s.detail?': '+s.detail:''))],
+    ['TOOLS: '+t.tools.join(', '),t.tools.length?['']:[]],['SHOPPING LIST',t.materials.length?[listText(t)]:[]],['CALL A PRO IF',t.call_pro_if.map(s=>'- '+s)],['SO IT DOES NOT HAPPEN AGAIN',t.prevent?[t.prevent]:[]]].flatMap(([h,L])=>L.length?['\n'+h,...L.filter(Boolean)]:[])].join('\n');
+const ownQuestion=()=>`I need help with a problem at home.
+
+The problem: ${ui.text.trim()}
+Where it is: ${ui.where}
+My skill: ${ui.skill}
+Country: ${ui.prices.split('|')[0]}, so please use the prices (${ui.prices.split('|')[1]}), the sizes and the rules that are usual there.
+Small children may be in the house.
+
+Please answer in plain words:
+1. If there is any danger, what to do right now.
+2. The two to four most likely causes, and how to tell which one it is.
+3. Whether I can do it myself or should call a professional, and which kind.
+4. The steps in order, and the tools and parts I need with rough prices.
+5. When to stop and call someone.
+Then ask me up to three questions that would change your answer.`;
+/* Puts the parts on the family's Hardware store list, in the meal planner's own shape: rows are shown from the lowest pos to the highest. It looks in the database itself
+   first: with an old copy from this phone, things would be added twice and a list would get its old name back */
+let shopping=false;
+async function shop(t){
+  if(shopping||!canSave())return;shopping=true;shift();
+  try{
+    await shopFrom(t,...await Promise.all([real('lists'),real('items')]));
+  }catch{toast('Still connecting. Try again in a moment.')}
+  shopping=false;
+}
+const shopFrom=async(t,L,I)=>{
+  const plain=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' '),time={at:Date.now()},ops=[],made=[];
+  const to=L.hardware?'hardware':Object.keys(L).find(k=>plain(L[k].name)==='hardware store')||'hardware',has=Object.entries(I).filter(([,x])=>x.list===to&&!x.head);
+  if(!Object.keys(L).length)ops.push({c:'lists',id:'groceries',set:{name:'Groceries',pos:0,...time}}); // the meal planner shows its own Groceries list only until another one is stored
+  if(!L[to])ops.push({c:'lists',id:to,set:{name:'Hardware store',pos:Math.max(0,...Object.values(L).map(l=>+l.pos||0))+1,...time}});
+  let pos=Math.min(0,...has.map(([,x])=>+x.pos||0))-t.materials.length-1;const seen=new Set; // on top, in the order of the fix
+  for(const m of t.materials){
+    const text=clip(m.item,80),twins=has.filter(([,x])=>plain(x.text)===plain(text));pos++;
+    if(seen.has(plain(text))||twins.some(([,x])=>!x.done))continue;seen.add(plain(text));
+    // a new row, also when it is there but checked: the other phone may delete the checked one without signal, and that arrives later
+    const id=newId('i'),[old,x]=twins[0]||[];
+    ops.push({c:'items',id,set:old?{...x,done:false}:{list:to,text,done:false,head:false,pos,...time}},...old?[{c:'items',id:old,del:true}]:[]);made.push([id,old,x]);
+  }
+  if(!seen.size)return toast('They are already on the list.');
+  if(await S.change(ops))toast(`Added ${count(seen.size,'thing')} to ${L[to]?.name||'Hardware store'}.`,()=>S.change(made.filter(([id])=>S.get('items',id)).flatMap(([id,old,x])=>[...old?[{c:'items',id:old,set:x}]:[],{c:'items',id,del:true}]))); // (what was taken off the list meanwhile is gone already)
+};
+
+/* ---------- the parts of a page ---------- */
+/* words from a write-up: 49 °C and "get out" stay on one line */
+const say=s=>esc(String(s).replace(/(\d) (?=(?:°C|mL|[cm]?m)\b)|\b(get) (?=out\b)/gi,'$1$2\u00a0'));
+const H2=t=>`<h2 tabindex="-1">${t}</h2>`,pic=(n,p)=>`<i class="pic" style="--n:${n};--p:${p}px"></i>`,label=v=>`<span class="v ${v}">${VERDICT[v]}</span>`;
+const sec=(id,title,html,x='class="sec"')=>html?`<section ${x} id="s-${id}"><h3>${title}</h3>${html}</section>`:'';
+const ul=L=>L.length?`<ul>${L.map(x=>`<li>${dial(x)}</li>`).join('')}</ul>`:'';
+const hit=f=>`<a class="hit" href="#f-${esc(f.id)}"><b>${esc(f.name)}</b>${label(f.verdict)}<span class="one">${esc(f.summary)}</span></a>`;
+const back=(to,t,more='')=>`<p class="back"><a href="#${to}" data-back>\u2039 ${t}</a>${more}</p>`;
+/* A phone number in the words can be tapped: 3, 3 and 4 digits, with or without a 1 in front, or one from abroad that starts with + or 011. Part of a longer number is not one */
+const PHONE=/(?:\+?1[\s.\u2010-\u2013-]{0,3})?(?:\(\d{3}\)|\d{3})[\s.\u2010-\u2013-]{0,3}\d{3}[\s.\u2010-\u2013-]{0,3}\d{4}|(?:\+|011)[ .-]?\d[\d .-]{6,16}\d/g;
+const dial=s=>{
+  let out='',from=0,m;s=String(s);PHONE.lastIndex=0;
+  while(m=PHONE.exec(s)){
+    const end=PHONE.lastIndex;if(/[\d$][.-]?$/.test(s.slice(0,m.index))||/^[.-]?\d/.test(s.slice(end))){PHONE.lastIndex=m.index+1;continue}
+    out+=say(s.slice(from,m.index))+`<a href="tel:${m[0].replace(/[^+\d]/g,'')}">${esc(m[0])}</a>`;from=end;
+  }
+  return out+say(s.slice(from));
+};
+const picks=(k,name,L)=>`<label class="f">${name}<select data-set="${k}">${L.map(([v,t])=>`<option value="${esc(v)}" ${v===ui[k]?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const working=()=>`<div class="work" role="status">${pic(1,64)}<div><h3 tabindex="-1">Working it out</h3><p>${job.say}</p><p class="soft sm">This can take a minute or two. You can look at the other pages meanwhile.</p></div><button data-do="stop">Stop</button></div>`;
+const failed=id=>trouble&&trouble.id===id?`<p class="note" role="alert" style="margin-top:12px">${esc(trouble.why)}</p>`:'';
+/* for a problem that is not in the list: ask Claude, or where there is no Claude, look further yourself. Nothing until it is known which. Under a red card (hot) its button is not the red one */
+function other(hot){
+  if(can===undefined)return'';
+  const w=ui.text.trim(),max=Math.min(4,room?.maxCount||0);
+  return (job&&!job.id?working():can?`<p class="soft">Not in the list? Claude can write it up for you.</p><div class="row" style="margin-top:8px"><button ${hot?'':'class="go"'} data-do="ask" ${job?'disabled':''}>Write up the fix</button>${photos.length<max?`<button data-do="photo">Add a photo</button><input type="file" id="pick" accept="${esc((room.mediaTypes||['image/*']).join())}" multiple hidden>`:''}</div>${
+    photos.length?`<div class="row" style="margin-top:18px;gap:18px">${photos.map((f,i)=>`<span class="photo"><img src="${face(f)}" alt="Photo ${i+1}"><button data-do="unphoto" data-n="${i}" aria-label="Remove photo ${i+1}">\u00d7</button></span>`).join('')}</div>`:''}${job?'<p class="soft sm" style="margin-top:8px">Claude is still busy with another one.</p>':''}`
+    :`<p class="soft">Not in the list? Look further with your own words.</p><div class="row" style="margin-top:8px"><a class="btn" ${google(w)}>Search the web</a><a class="btn" ${youtube(w)}>Find a video</a><button data-do="question">Copy a question to paste elsewhere</button></div>`)
+    +failed('')+`<details id="more" style="margin-top:6px"><summary>Where it is, your skill, prices</summary>${can?'':'<p class="soft sm">These go into the question that you copy.</p>'}<div class="need" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${picks('where','Where it is',WHERE.map(w=>[w,w]))}${picks('skill','Your skill',SKILL.map(s=>[s,s]))}${picks('prices','Prices for',PRICES)}</div></details>`;
+}
+/* The notes of the house, large enough to read in a hurry. What is written down always shows. The box to change it opens with Change, and words that were typed in it at an earlier visit wait below it */
+const goodToKnow=(keys,id='know',title='Good to know')=>sec(id,title,keys.map(key=>FACTS.find(f=>f[0]===key)).filter(Boolean).map(([key,name,hint])=>{
+  const k='fact-'+key,has=now(k),ready=S.state==='ready',old=has&&!ready&&S.state!=='opening'?'<span class="soft sm">As last seen on this phone.</span>':'';
+  if(!ready||has&&(!ui.typed[k]||!touched.has(key)||going[k]&&!changed(k)))return`<div class="fact" id="x-${key}"><b>${esc(name)}</b>${has?`<strong>${dial(has)}</strong>`:`<span class="soft">${S.state==='opening'?'Opening…':'Could not be opened just now.'}</span>`}${old}${
+    !ready?'':!changed(k)?`<button class="small" data-do="change" data-key="${key}" aria-label="Change: ${esc(name)}">Change</button>`
+    :`<p>You had typed: \u201c${esc(typed(k))}\u201d</p><div class="row"><button class="small" data-do="change" data-key="${key}" aria-label="Go on typing: ${esc(name)}">Go on typing</button><button class="small" data-do="leave" data-key="${key}" aria-label="Throw away what was typed: ${esc(name)}">Throw it away</button></div>`}</div>`;
+  return`<div class="fact" id="x-${key}"><label for="${k}">${esc(name)}</label>${has?'':`<span class="soft" id="h-${k}">Not written down yet. ${esc(hint)}</span>`}<form class="row"><input id="${k}" ${has?'class="whole"':''} data-typed maxlength="300" autocomplete="off" ${has?'':`aria-describedby="h-${k}"`} value="${esc(typed(k))}"><button data-do="fact" data-key="${key}" aria-label="Save: ${esc(name)}" ${changed(k)?'':'disabled'}>Save</button>${has?`<button type="button" data-do="leave" data-key="${key}" aria-label="Leave as it was: ${esc(name)}">Cancel</button>`:''}</form>${clash(k)}</div>`;
+}).join(''));
+/* The write-up itself, the same for a ready-made fix and for a work order. An urgent one starts with what to do and ends with what it costs, and where the main valve and
+   the electrical panel are stands above the steps, once that is written down. A note that is typed here stays where it was typed */
+function writeup(x,acts,after=''){
+  const{t}=x,hot=t.urgent,n=t.steps.filter((s,i)=>checked(x,i)).length,help=t.who_to_call==='911',who=t.who_to_call&&t.who_to_call!=='nobody'?esc(t.who_to_call):'';
+  const four=`<dl class="four">${[['Difficulty',t.difficulty],['Time',t.time],['Do it yourself',t.diy_cost],['A pro',t.pro_cost]].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><p class="soft sm">${x.f||x.o.from?'Rough costs, in Canadian dollars.':'Written by Claude. Costs are rough estimates. Leave gas, house wiring, walls that hold up the house and asbestos to a licensed professional.'}</p>`;
+  const safety=sec('care',hot?'Careful':'Before you start',ul(t.safety),'class="sec note care"');
+  const causes=sec('causes','Likely causes',t.causes.map(c=>`<div class="cause"><div><span>${esc(c.cause)}</span><span>${c.likelihood}%</span></div><i style="--w:${c.likelihood}%"></i>${c.check?`<p>How to tell: ${say(c.check)}</p>`:''}</div>`).join(''));
+  const steps=sec('steps',(hot?'Do this now':t.verdict==='call_pro'?'What you can safely do now':'The fix, in order')+` <small ${n?'':'style="visibility:hidden"'}>${n} of ${t.steps.length} done</small>`, // (its place is kept free, or the first check would push the steps down)
+    t.steps.length?`<ol class="steps${hot?' big':''}">${t.steps.map((s,i)=>`<li><label><input type="checkbox" data-step="${i}" ${checked(x,i)?'checked':''}><span><b>${i+1}.\u00a0${say(s.title)}</b>${dial(s.detail)}</span></label></li>`).join('')}</ol>`:'');
+  const need=sec('need','What you need',t.tools.length||t.materials.length?`<div class="need">${t.tools.length?`<div><h4>Tools</h4>${ul(t.tools)}</div>`:''}${t.materials.length?`<div><h4>Shopping list</h4><ul class="buy">${t.materials.map(m=>`<li><span>${esc(m.item)}</span><span>${esc(m.cost)}</span></li>`).join('')}</ul></div>`:''}</div>`:'');
+  const pro=sec('stop',help?'When to call for help':'Stop and call a pro if',ul(t.call_pro_if)+(help?'<a class="btn" href="tel:911" style="margin-top:12px">Call 911</a>':who?`<p style="margin-top:8px">Who to call: <b style="font-weight:600">${who}</b></p>`:''));
+  const keys=t.facts||[],known=hot?keys.filter(k=>/^(water|power)$/.test(k)&&now('fact-'+k)&&touched.get(k)!==false):[],know=goodToKnow(keys.filter(k=>!known.includes(k))),again=sec('again','So it does not happen again',t.prevent?`<p style="margin-top:8px">${dial(t.prevent)}</p>`:'');
+  const src=(FIXES.find(f=>f.id===(x.f?.id||x.o?.from))?.sources||[]).filter(s=>/^https:\/\//.test(s.url)),from=src.length?`<details id="from" class="sm"><summary>Where this comes from</summary><ul>${src.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join('')}</ul></details>`:'';
+  const calls=(t.call||[]).map(c=>`<a class="btn go call" href="tel:${esc(c.tel.replace(/[^+\d*#,]/g,''))}">${esc(c.label)}</a>`).join('');
+  return (hot?[calls,goodToKnow(known,'known','In your home'),steps,safety,know,acts,after,causes,need,pro,again,from,`<div class="sec">${label(t.verdict)}${four}</div>`]:[calls,four,safety,causes,need,steps,acts,after,pro,know,again,from]).join('');
+}
+/* the buttons, once, after the steps. (No video of how to do it yourself where a pro has to come) */
+const acts=({t,f,o},first,hint='')=>`${hint&&`<p class="soft" id="hint" style="margin-top:20px">${hint}</p>`}<div class="acts" id="acts" style="margin-top:${hint?10:20}px">${first}${t.verdict==='call_pro'?'':`<a class="btn" ${youtube(t.name||t.title)}>Watch a video</a>`}<button data-do="copy">Copy the whole fix</button>${t.materials.length?family?'<button data-do="shop">Add to our shopping list</button>':'<button data-do="list">Copy the shopping list</button>':''}${
+  !can||o?.fixed&&!f?'':f?'<button data-do="fill">Not quite it? Ask Claude</button>':o.from?'<button data-do="fill">Still not fixed? Ask Claude</button>':''}</div>`;
+const card=o=>{const n=o.t.steps.length,d=o.t.steps.filter((s,i)=>checked({o},i)).length;
+  return`<a class="card ${o.fixed?'diy':o.t.verdict}" id="c-${esc(o.id)}" href="#w-${esc(o.id)}"><b>${esc(o.t.title)}</b>${o.fixed?`<span class="soft">${esc(['Fixed '+nice(o.fixedOn),o.worked,money(o.cost)].filter(Boolean).join(' \u00b7 '))}</span>`:`<span>${d} of ${count(n,'step')}<span class="soft"> \u00b7 Started ${esc(nice(o.on)||'a while ago')}</span></span>${label(o.t.verdict)}`}${waits(o.id)?'<span class="tag">Not saved yet</span>':''}</a>`};
+const money=s=>/^\d[\d,]*(\.\d\d?)?$/.test(String(s).trim())?'$'+String(s).trim():String(s||'');
+/* The work orders are not here, or not all of them. (A button that loads the page again works only on the family site) */
+const RELOAD=family?' <button data-do="reload">Reload</button>':'';
+const shut=()=>S.state==='opening'?'<p style="margin-top:12px">Opening your work orders…</p>':`<p class="note" style="margin-top:12px">${
+  family&&S.state==='none'?`To see your work orders, <a href="${esc(Family.root||'../')}">open your family link</a> first. The fixes work without it.`
+  :Object.keys(S.all('orders')).length?'No connection just now. You see what this phone last knew.':`The work orders could not open. ${esc(words.shut)}${RELOAD}`}</p>`;
+
+/* Nobody should have to look any further when somebody is hurt, also when they typed it here. The poison centre's number is for all of Canada but Quebec.
+   A child is often called by name, and this page knows no names. So where a name can stand, the patterns say what does not count: a mouse that ate
+   something, a laptop that will not wake up */
+const SHOCK=/\b(electr[aeiou]cut|electric(al)? shock|(outlet|plug|socket|switch|cord|wire) shocked |got (an? )?(?!static)(\w+ )?shock|shocked ((him|her|my)self|by the (outlet|socket|plug|switch|wire|cord|washer|dryer|stove|light|lamp))|got zapped|can.{0,3}t let go)/i,HURT=[SHOCK,
+  /\b(sw[ao]l+o?w(?!s\b| nest)|choa?k+(?!es?\b(?! on)|er)|chol?k?ing\b|chock(i?ng?|en|ed)\b(?! (up )?(the |with |by )*(wheels?|tires?|trailer|camper|car|truck|lint|leaves|dust|dirt|hair|debris|grease|mud|ice|snow|weeds)\b)|drank|drown(ed|ing)(?! (out (the|my|our|all|every\w*)\b(?! (back|front))|in laundry))|uncon[cs]|passed out(?! of(?! nowhere))|faint(ed|ing)|s(ei|ie|e)zure|convuls|gasping|overdos)/i,
+  /\bsw[ao]ll?ows (an? |the |his |her |my |some )?(\w+ )?(coin|batter(y|ies)|magnets?|pills?|button|bead|marble|something)\b/i,
+  /\bcan.{0,3}t br(ea|e|ae)th?|(not|nto|n.?t|stop(s|ped|ed)?|trouble|diff?i?c\w+y|barely|hardly) br(ea|e|ae)th?(es?|ing?)?\b|\b(hard|struggling)( time)?( to)? (breath|wak)|\b(in|up|down) ((the |my )?\w+.?s|h(is|er)|my) (mouth|throat|nose|ears?|eyes?)\b|\b(stuck|thing) (up|down|in) (the |my )?(throat|nose|ear)\b(?! of)|\bin mouth\b|\bwindpipe\b|\blips? (are |is |look |turn\w* )?(blue|purple|gr[ea]y)|\b(blue|purple|gr[ea]y) lips|\b(?!(plants?|lettuce|flowers?|leaves|tree|hose|it|they|that|which)\b)\w+ went (all )?limp\b|\b(s?he.?s|s?he|baby|son|daughter|kid|child|toddler|boy|girl|old|husband|wife|mom|mum|dad|grand(ma|pa))( is| went| has gone)? (all )?limp\b|\bs?he.?s blue\b|\b(son|daughter|child|toddler|husband|wife|s?he) blue(\W*$| (and|in|on|help|not|please|now|hurry|come|call|wont|cant|won.t|can.t|s?he)\b)|^my (baby|kid|boy|girl) blue\W*$|\bbaby blue (help|hurry|and (not|limp|cold|floppy)|not (mov|wak|respon)\w+)\b/i,
+  // the paint bleeds through, and so does a red shirt in the wash. But a towel or a shirt is also spoken of when somebody bleeds
+  /^(?!.*\b((paint|primer|stain|marker|ink|dye|colou?r|rust|knot|glue|grout)s?( (is|are|was|keeps?|still))*|(tape|shirt|sock|towel|sheet|jean|fabric|radiator|brake|furnace|boiler|wash|laundry)s?( (is|are|was|keeps?|still|needs?))+|(shirt|sock|towel|sheet|jean)s?(?= .*\b(wash|laundry)\b)) bleeding\b|.*\bbleeding (right )?through (the |my |our |a )?(\w+ )?(walls?|ceilings?|paint|primer|trim|doors?|siding|drywall|cabinets?|floors?|wood|coat|finish|wallpaper|grout|tiles?|concrete)\b).*(\bbleeding (bad|a lot|everywhere|so much|and|from|won.?t|will not)|(\bis|\bstop|\bthe|\b(?!needs\b)\w*s) bleeding\b)/i,
+  /^\W*bleeding\W*$|\bbleeding (\w+ ){0,3}(from|at|out of) (\w+ )?(head|face|nose|mouth|ears?|eyes?|neck|chin|lips?|hands?|fingers?|thumb|arms?|wrist|elbow|legs?|knees?|ankle|foot|feet|toes?|belly|stomach|chest|bum)\b|\bblood (everywhere|gushing|pouring|coming)/i,
+  /\bcall 911\b|\bambulance\b|(^|\b(call|phone|number for|need) )(the )?poison (control|cent(re|er))\b|\bdr[iau]nk(s|ed|en|ing)? (?!(water|fountain|glass|glasses|cups?|holder|stains?|bottle(?! of)|straw|spill\w*|on|in|is|got)\b)(\w+ ){0,4}(bleach|windex|cleaner|detergent|poison|antifreeze|soap|shampoo|mouthwash|sanitizer|gasoline|thinner|perfume|medicine)\b|\btook (\w+ ){0,3}(pills?|meds|medication|medicine|tylenol|advil)\b(?! (out|off|cabinet|cupboard|bottle|box))/i,
+  // but not "so that it does not wake the baby", nor a screen that will not wake up. (People leave out the full stop: "he wont wake up my wife is calling")
+  /\b(s?he.?s|them|they|him|her|s?he|baby|son|daughter|kid|child|toddler|boy|girl|old|husband|wife|mom|mum|dad|grand(ma|pa))( (is|are|does|do|did|will|would|just|still))* (not|\w*n.?t) wak(e|ing)( ?up\b| (after|from)\b|\W*$)/i,
+  /(^|\b(?!(tv|laptop|computer|pc|monitor|screen|router|phone|tablet|ipad|printer|it|is|are|does|do|did|will|would|just|still)\b)\w+ )((is|are|does|do|did|will|would|just|still) )*(not|\w*n.?t) wak(e|ing)( ?up\b(?! (((the|my|our) )?((whole|little|sleeping|new|other) )?(baby|babies|kids?|child|children|toddler|son|daughter|boys?|girls?|family|neighbou?rs?|house|household|wife|husband|twins|everyone|everybody|dog|grand(ma|pa)|mom|dad)|him|her)\b(?!( \w+)? (is|are|was|were|has|have|had|wont|cant|keeps?|says|just|needs?|went|left|called)\b))| (after|from)\b|\W*$)/i,
+  /(^|\b(?!(tv|laptop|computer|pc|monitor|screen|router|phone|tablet|ipad|printer)\b)\w+ )can.{0,3}t (get (\w+ ){1,2}to )?wake\b(?!( up)?( my| the| our)? (tv|laptop|computer|pc|monitor|screen|router|phone|tablet|ipad|printer)\b)/i,
+  // blue: "my son is blue", but not "baby blue paint" or "the baby's blue blanket"
+  /\b(kid|baby|toddler|child|son|daughter|boy|girl|old|little one|husband|wife|grand(ma|pa)|mom|mum|dad|s?he)((.?s| is)? (unresponsive|choke)\b| is blue\b|.?s blue\b(?! (?!and|in|around|help|what|not|please|now|hurry|come|call|s?he|wont|cant)\w)|(.?s)? (is |just |still )*(not|\w*n.?t) (respon|moving\b)|(.?s)? (has |just )*(ate|eaten|chokes?|turned blue|collapsed)\b|(.?s| is)? turning blue)/i,
+  /(^|\b(?!(mouse|mice|rats?|ants?|squirrels?|raccoons?|skunks?|groundhogs?|chipmunks?|birds?|robins?|deer|rabbits?|bunn(y|ies)|hamsters?|bugs?|fl(y|ies)|wasps?|moths?|slugs?|rodents?|animals?|critters?|pets?|dogs?|pupp(y|ies)|cats?|kittens?|vacuum|mower|water|rain|moisture|rust|mou?ld|damp|dirt|dust|air|it|they|who|what|something|is|are|was|were|keeps?|start(s|ed)?|has|have|had|just)\b)\w+ )((has|have|had|just|is|was|were) )*((ate|eaten|eating|eats|got into|chewed|licked) (on )?(an? |the |my |our |some |his |her )?(\w+ )?(glass|glue|silica|glow ?sticks?|ant trap|batter(y|ies)|magnets?|pills?|pods?|tablets?|bleach|coins?|poison|bait|mothballs?|detergent|cleaner|cleaning \w+|soap|medicine|meds|medication|tylenol|advil|vitamins?|gumm(y|ies)|edibles?|berr(y|ies)|mushrooms?|paint chips?|antifreeze)\b(?! (cabinet|cupboard|dish|dispenser))|(bit(?! of)|chewed|sucked) (on |through )?(an? |the |his |her )?(\w+ )?(cord|cable|wire|charger)\b)/i,
+  // few words, or none of the usual ones
+  /^\W*((please|i|we|need|get|call) )*(911|emergency|help|poison(ed|ing)?)( (me|us|now|please|fast|quick))*\W*$|\b(s?he|baby|son|daughter|kid|child|toddler|husband|wife|mom|mum|dad|grand(ma|pa))(.?s| is| looks) (dead|dying)\b|\b(got|is|was|badly|s?hes) hurt\b|\bhit h(is|er) head\b|\bfell\b.*\b(not|isn.?t) moving\b/i,
+  /\bno breath(e|ing)?\b(?! (room|mask|space|holes?))|\bbreathing (problems?|trouble|weird|funny|fast|hard|heav|really (fast|hard))|\b(problems?|hard time|quits?|labou?red) breathing\b|\bbreathes? (weird|funny)\b|\b(catch|short of) (h(is|er) )?breath\b/i,
+  /\b(could ?n.?t|unable to|not able to) (get (\w+ ){1,2}to )?wake\b(?!( up)?( my| the| our)? (tv|laptop|computer|pc|monitor|screen|router|phone|tablet|ipad|printer)\b)|\b(not awake|no wake)\b/i,
+  /\b(face|throat|tongue|lips?) (\w+ ){0,2}sw(ell|oll|ole)|\bswollen (face|throat|tongue|lips?)\b|\b(heart attack|having a stroke|allergic reaction|anaphyla\w*|epi ?pen|chest pains?|eyes (\w+ )?roll(ed|ing))\b|(^|\b(?!(tv|laptop|computer|pc|monitor|screen|router|wifi|phone|tablet|ipad|printer|remote|thermostat|touch\w*|buttons?|switch|lights?|app|opener|door\w*|panel|keypad|lock|oven|stove|fridge|washer|dryer|dishwasher|microwave|controls?|alarm|charger|fan|furnace|it|is|are|was|went|completely|totally|still|now)\b)\w+ )((is|are|was|went|completely|totally|still|now) )*unresponsive\b(?! (touch\w*|screen|buttons?|controls?|panel|keys?|remote))/i,
+  /\b(too (much|many)|wrong|double|extra) (doses? )?(of )?(the |his |her )?(tylenol|advil|motrin|ibuprofen|benadryl|melatonin|medicine|meds|medication|(pills?|vitamins?|gummies)\b(?! (on|in) ((my|the|our|this|his|her) )?(\w+ )?(sweaters?|shirts?|jackets?|coat|pants|leggings|fabric|cupboard|cabinet|drawer)\b))\b|\bdouble dose\b|\bpills?\b.*\b(ate|eaten) (them|it|some|one)\b/i,
+  /\bblue (face|in the face|around (the |h(is|er) )?mouth)\b|\b(face|skin|mouth) (is |are |has |looks? |all )*(turn(ed|ing) |went |gone |going )?blue\b|\b(?!(water|sink|tub|bath|toilet|bowl|pool|tap|laundry|clothes|towels?|shirts?|sheets?|carpet|walls?|grout|tiles?|hair|copper|pipes?|flames?|lights?|screen|bathtub|bathwater|it|everything|that|which|is|has|just|are|have|and)\b)\w+ (is |has |just )*(turn(ed|ing)|gone|going) blue\b/i];
+/* What comes before the call, when there is something: never both lines.
+   Nobody should phone inside a house full of gas or smoke. One person who fainted is not sent outside. That takes an alarm, something that burns fuel, or
+   somebody else who feels ill as well (down, ill): that is how carbon monoxide begins.
+   Whoever still has hold of the current passes it on, and so does water: a cord or a radio in the tub has its own question. That is meant when an outlet or a wire is spoken of, but not when a cord is round a neck, or a piece
+   of wire was swallowed: then the hands are needed at once.
+   In all of these lists an exception stands right beside the thing it is about. One that looks at the whole sentence takes the card away from somebody
+   who is hurt and speaks of a towel */
+const before=(q,hot)=>{
+  const is=id=>hot.some(f=>f.id===id),down=/pass(ed|es|ing)? out|faint|wak(e|ing)|uncon|collaps|respon/i.test(q),ill=/\b(i (am|feel|have|also)|i.?m|we|we.?re|us|every(one|body)|family|kids|both) (\w+ ){0,3}(headache|dizz|sick|nause|throw|threw|vomit)|(headache|dizzy|sick|nauseous) (too|also|as well)\b/i,
+    out=is('gas-smell')||down&&ill.test(q)||is('co-alarm')&&(ill.test(q)||/alarm|alram|detect|carbon|monox|\bco2?\b|beep|fume|exhaust|furnace|heater|generator|fireplace|\b(car|truck|van|engine)\b/i.test(q))
+      ||is('sparks-burning')&&(/smok|fire|flame|burning|smell|melt|panel/i.test(q)||!/\b(outlet|socket|plug|switch|cord|cable|wire|charger|light|lamp|power)|spark|shock|zap/i.test(q)),
+    held=/\b(outlet|socket|plug|cord|wire|charger|light switch)(e?s)?\b/i.test(q)&&!/sw[ao]ll|chok|chock|drank|\b((ate|eaten)|tripp\w* (on|over)) ((an?|the|his|her|my|some|part|pieces?|bits?|half|of|through|on) )*(\w+ )?(plug|cord|cable|wire|charger)|(blinds?|curtain|window) cord|neck|throat|tangl|strang|around h(is|er|im)\b|\bplug (in|of|from|out of) the (tub|bath|sink|drain)|\b(tub|bath|sink|drain) plug/i.test(q)
+      ||/\b(hair ?dryer|blow ?dryer|curling iron|radio|heater|toaster|lamp)\b.*\bin(to)? (the |a |his |her )?(\w+ )?(tub|bath|sink|pool|water)\b/i.test(q);
+  if(SHOCK.test(q)&&!is('gas-smell')||!out&&(is('sparks-burning')||held))return(/\bin(to)? (the |a |my |our |his |her )?(\w+ )?(tub|bath|sink|pool|water)\b/i.test(q)?'Is something plugged in still in the water?':'Still touching the outlet?')+' Switch off the power before you touch them.';
+  return out?'Get everyone outside first, then call.':'';
+};
+const help=say=>`<section class="hot" id="hurt"><h3>Is somebody hurt?</h3>${say&&`<p><b>${say}</b></p>`}<a class="btn go call" href="tel:911"><span>Choking, a shock, badly hurt or hard to wake? <span class="tel">Call 911</span></span></a><a class="btn go call" href="tel:18447647669"><span>Swallowed something? Poison centre: <span class="tel">1-844-764-7669</span></span></a></section>`;
+
+/* ---------- the pages ---------- */
+const pages={
+  fix(){
+    const q=asked(ui.text).trim(),on=q.length>2,hot=on?Match.urgent(q,FIXES).slice(0,2):[],L=on?Match.find(q,FIXES).filter(f=>!hot.includes(f)&&!ui.text.includes(isNot(f))).slice(0,5-hot.length):[],wait=Object.keys(ui.unsaved).find(id=>waits(id)&&order(id)),hurt=on&&HURT.some(h=>h.test(q));
+    return `${wait?`<p class="note" id="waits" style="margin-bottom:16px">A work order is not saved yet. <a href="#w-${esc(wait)}">Open it</a></p>`:''}${H2("What's wrong?")}
+    <div class="ask${ui.text||gone?' on':''}" data-t="${esc(ui.text)}"><textarea id="wrong" rows="2" maxlength="3000" aria-label="What's wrong?" placeholder="The tap drips, no heat, a hole in the wall…">\n${esc(ui.text)}</textarea>${ui.text?'<button id="clear" data-do="clear">Clear</button>':gone?'<button id="clear" data-do="unclear">Undo</button>':''}</div>
+    <div id="hits">${hurt?help(before(q,hot)):''}${hot.length?`<section class="hot"><h3>If this is happening now, start here</h3>${hot.map(hit).join('')}</section>`:''}${L.length?`<h3>${hot.length?'Or is it one of these?':'Is it one of these?'}</h3>${L.map(hit).join('')}`:''}${on&&!hurt&&!hot.length&&!L.length&&/\S\s+\S/.test(q)?'<p>Nothing ready-made for that.</p>':''}</div>
+    <div id="else">${q.length>7||job&&!job.id?other(hurt||hot.length):''}</div>
+    ${sec('now','Emergency? Tap what is happening',`<div class="now">${FIXES.filter(f=>f.urgent).map(f=>`<a class="btn" href="#f-${esc(f.id)}">${esc(f.name)}</a>`).join('')}</div>`)}
+    ${sec('all','Look through them all',`<div class="kinds">${KINDS.map((k,i)=>`<a class="kind" href="#k-${i}">${pic(+k.pic,76)}<b>${esc(k.name)}</b><span class="soft sm">${count(FIXES.filter(f=>f.group===k.name).length,'fix')}</span></a>`).join('')}</div>`)}`;
+  },
+  kind(i){
+    const k=KINDS[i],L=FIXES.filter(f=>f.group===k.name).sort((a,b)=>!!b.urgent-!!a.urgent);
+    return `${back('fix','All fixes')}<div class="row" style="flex-wrap:nowrap">${pic(+k.pic,64)}${H2(esc(k.name))}</div><div style="margin-top:14px">${L.map(hit).join('')||'<p>Nothing here yet.</p>'}</div>`;
+  },
+  one(x){
+    const{t,f,o}=x,k=KINDS.findIndex(k=>k.name===f.group);
+    return `${back('fix','All fixes',k<0?'':`<span class="soft">/</span><a href="#k-${k}">${esc(f.group)}</a>`)}${t.urgent?'':`<p>${label(t.verdict)}</p>`}${H2(say(t.title))}<p class="sum">${say(t.summary)}</p>${
+      o&&!t.urgent?`<p class="note" id="has" style="margin-top:14px">You have a work order for this. <a href="#w-${esc(o.id)}">Open it</a></p>`:''}${
+      writeup(x,o?acts(x,`<a class="btn go" href="#w-${esc(o.id)}">Open your work order</a>`):acts(x,'<button class="go" data-do="save">Save as a work order</button>','Save it as a work order and you both see it, with your checks and notes, until it is fixed.'))}`;
+  },
+  orders(){
+    const L=orders(),open=L.filter(o=>!o.fixed),old=L.filter(o=>o.fixed).sort((a,b)=>a.fixedOn<b.fixedOn?1:a.fixedOn>b.fixedOn?-1:0),ready=S.state==='ready';
+    return `${H2('Work orders')}${ready?'':shut()}${open.length?`<div class="cards">${open.map(card).join('')}</div>`:''}${old.length?sec('old','Fixed',`<div class="cards">${old.map(card).join('')}</div>`):''}${
+      ready&&!L.length?`<div class="none">${pic(0,120)}<p>No work orders yet. Open a fix and tap Save as a work order. You both see it here.</p></div>`:''}`;
+  },
+  order(x){
+    const{o,t}=x,lost=o||S.state==='opening'?'':leftover(at().slice(2));if(!o)return `${back('orders','All work orders')}${H2(S.state==='ready'?'That work order is not here':'Work order')}${S.state==='ready'?'<p style="margin-top:12px">It may have been deleted.</p>':shut()}${
+      lost?`<p style="margin-top:12px">You had typed this for it:</p><p class="said" id="typed">${esc(lost)}</p><button data-do="rescue" style="margin-top:12px">Copy your words</button>`:''}`;
+    const id=esc(o.id),note='note-'+o.id,more='more-'+o.id,n=+o.photos||0,done=t.steps.filter((s,i)=>checked(x,i)).length,to=t.steps.findIndex((s,i)=>!checked(x,i));
+    return `${back('orders','All work orders')}${waits(o.id)?'<div class="note row sp" id="unsaved" style="margin-bottom:14px"><span>This one is not saved yet.</span><button data-do="put">Save</button></div>':''}
+    ${t.urgent?'':`<p>${label(t.verdict)}</p>`}${H2(say(t.title))}<p class="soft" style="margin-top:8px">${esc(['Started '+(nice(o.on)||'a while ago'),o.where===WHERE[0]?'':o.where,n&&count(n,'photo'),!o.fixed&&t.steps.length&&done+' of '+count(t.steps.length,'step')+' done'].filter(Boolean).join(' \u00b7 '))}</p>
+    ${o.fixed?`<div class="happy" id="happy">${pic(9,72)}<div><h3>Fixed ${esc(nice(o.fixedOn))}</h3>${o.worked?`<p>What worked: ${esc(o.worked)}</p>`:''}${o.cost?`<p>What it cost: ${esc(money(o.cost))}</p>`:''}<button data-do="reopen">Open it again</button></div></div>`
+    :t.urgent||!t.steps.length?'':`<div class="row" id="far" style="margin-top:10px">${to<0?'<button class="small" data-do="fixed">Fixed it</button>':`<button class="small" data-do="jump" data-to="[data-step='${to}']">Go to step ${to+1}</button>`}<button class="small" data-do="jump" data-to="#${esc(note)}">Notes</button></div>`}
+    ${o.problem?`<p class="said" id="said">${esc(o.problem)}</p>`:''}<p class="sum">${say(t.summary)}</p>${
+      writeup(x,acts(x,o.fixed?'':'<button class="go" data-do="fixed">Fixed it</button>'),
+      sec('note','Notes',`<p class="soft" style="margin-top:8px">You both see these. For example what you tried, or who you called.</p><textarea id="${esc(note)}" data-typed aria-label="Notes" maxlength="2000" style="margin-top:8px">\n${esc(typed(note))}</textarea>${clash(note)}<button data-do="note" style="margin-top:8px" ${changed(note)?'':'disabled'}>Save</button>`)
+      +(can&&!o.from&&!o.fixed?sec('sharpen','Tell Claude more',(job?.id===o.id?`<div style="margin-top:12px">${working()}</div>`:`${t.questions.length?`<p style="margin-top:8px">Claude asks:</p>${ul(t.questions)}`:''}<label class="f" style="margin-top:12px">Answer a question or add what you found<textarea id="${esc(more)}" data-typed maxlength="2000" style="min-height:82px">\n${esc(typed(more))}</textarea></label><p class="soft sm" style="margin-top:8px">The steps will be new and your checks start over.</p><button data-do="again" style="margin-top:8px" ${job||!typed(more).trim()?'disabled':''}>Write it up again</button>`)+failed(o.id)):''))}
+    <div class="sec"><button data-do="remove">Delete</button></div>`;
+  }};
+
+/* ---------- going from page to page ---------- */
+let shown='',fresh=false;const left={}; // fresh: the next page was asked for, not reached with Back. left: where each page was left
+function at(){const h=location.hash.slice(1);return h==='orders'||h.startsWith('w-')||/^k-\d+$/.test(h)&&KINDS[h.slice(2)]||FIXES.some(f=>'f-'+f.id===h)?h:'fix'}
+function goTo(h){if(location.hash!=='#'+h){fresh=true;location.hash=h}draw()}
+function draw(goBack){
+  if(S.state==='ready'){ // the house notes are remembered on this phone
+    const f=Object.fromEntries(FACTS.map(([k])=>[k,String(S.get('facts',k)?.text??'')]).filter(x=>x[1]));
+    if(!same(f,ui.facts)){ui.facts=f;keep('facts')}
+  }
+  const h=at(),tab=/^(w-|orders)/.test(h)?'#orders':'#fix';
+  document.querySelectorAll('nav a').forEach(a=>a.hash===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const html=(S.lost?`<p class="note" id="lost" style="margin-bottom:16px">This page has lost touch with your work orders. Close it and open it again to see the latest.${RELOAD}</p>`:'')
+    +(h.startsWith('k-')?pages.kind(+h.slice(2)):h.startsWith('f-')?pages.one(here(h)):h.startsWith('w-')?pages.order(here(h)):pages[h]());
+  if(shown!==h){
+    const first=!shown;if(!first){left[shown]={y:scrollY,open:[...main.querySelectorAll('details[open]')].map(e=>e.id)};shift()}
+    shown=h;main.innerHTML='';main._h=null;touched.clear();paint(main,html);
+    const p=goBack===true&&left[h];if(p)p.open.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});
+    if(!first){scrollTo(0,p?p.y:here(h).t?.urgent?scrollY+$('header').getBoundingClientRect().bottom:0);if(!$('#dlg').open)$('#main h2').focus({preventScroll:true})} // a screen reader starts at the heading of the new page. (In an emergency the painting makes room for the steps)
+    return;
+  }
+  const el=document.activeElement,mine=main.contains(el),near=mine&&el.closest('.fact,#else,#s-sharpen');paint(main,html);
+  if(mine&&!main.contains(document.activeElement)&&!$('#dlg').open)(near?.isConnected&&near.querySelector('[tabindex],button:enabled')||$('#main h2')).focus({preventScroll:true}); // the button that was used went away: on to what took its place, or to the heading
+}
+/* For what comes by itself: news from the other phone, word about Claude, the end of saving. A tap that was already on its way must not land on what has just
+   come under the finger, so what moved does not listen for a moment. What stayed in its place does, above all "Call 911" */
+const moved=new WeakMap,places=()=>new Map([...main.querySelectorAll('a,button,input,textarea,summary')].map(e=>[e,Math.round(e.getBoundingClientRect().top)]));
+function redraw(){const was=places();draw();for(const[e,y]of places())if(was.get(e)!==y)moved.set(e,performance.now())}
+document.addEventListener('click',ev=>{
+  const e=ev.target.closest('label')?.control||ev.target.closest('a,button,input,textarea,summary');
+  if(ev.detail&&performance.now()-moved.get(e)<400){ev.preventDefault();ev.stopImmediatePropagation()}
+},true);
+let begun=false;
+function news(){
+  for(const id in ui.unsaved)arrived(id);
+  redraw();if(S.state!=='ready')return;crossed();if(begun)return;begun=true;
+  for(const k in ui.typed)if(ui.typed[k].t===now(k))delete ui.typed[k]; // these were saved after all, just as the page closed
+  keep('typed');bringIn();
+}
+
+/* ---------- taps and typing ---------- */
+let tapped='',gone=null,hearing=0; // gone: the words and photos that Clear took away, until something else is typed
+const setText=(t,pics=photos)=>{
+  ui.text=t;photos=pics;if(t)gone=null;keep('text');trouble=null;draw();
+  clearTimeout(hearing);hearing=setTimeout(()=>{const hot=[...main.querySelectorAll('.hot b,#hurt h3')].map(e=>e.textContent),n=main.querySelectorAll('#hits .hit').length;$('#hear').textContent=hot.length?'Emergency: '+hot.join(', '):n?count(n,'fix')+' found':''},1000); // for a screen reader, once the typing stops
+};
+/* What was added to the words for Claude is not what is wrong: it does not count when the page looks for a fix or an emergency */
+const isNot=f=>`(It is not: ${f.name}.)`,asked=t=>t.replace(/\((It is not|I tried): .*?\.\)/gs,'');
+/* fills the box, ready to add to */
+function fill(t){goTo('fix');setText(t+' ');const e=$('#wrong');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+function fixedBox(o,why=''){
+  const box=(k,q,max)=>`<label class="f">${q}<input id="${k}-${esc(o.id)}" data-typed maxlength="${max}" autocomplete="off" value="${esc(typed(k+'-'+o.id))}"></label>`;
+  show('Fixed it',`<h2 tabindex="-1" autofocus>Fixed it</h2><form id="fixedform" data-id="${esc(o.id)}">${why?`<p class="note" role="alert">${esc(why)}</p>`:'<p>Good work. Write it down for the next time, or just save.</p>'}${box('worked','What worked?',300)}${box('cost','What did it cost?',60)}<div class="row"><button class="go">Save</button><button type="button" data-close>Close</button></div></form>`);
+}
+const DO={
+  clear(){const was={t:ui.text,pics:photos};setText('',[]);gone=was;draw();shift();$('#wrong').focus()},unclear(){setText(gone.t,gone.pics);shift();$('#wrong').focus()},
+  ask(){solve()},stop,photo(){$('#pick').click()},unphoto(b){const f=photos.splice(+b.dataset.n,1)[0];URL.revokeObjectURL(face(f));faces.delete(f);shift();draw()},
+  question(){copy(ownQuestion(),'Copied. Paste it wherever you like to ask.')},
+  save(){saveFix(here().f)},copy(){copy(asText(here().t),'Copied.')},list(){copy(listText(here().t),'Copied the shopping list.')},shop(){shop(here().t)},
+  /* a ready-made fix that is not it: what was typed stays. A work order that did not help: what it was, and what was tried */
+  fill(){
+    const x=here(),was=ui.text.trim(),pics=photos;if(x.f)return fill(was?was.includes(isNot(x.f))?was:was+' '+isNot(x.f):x.f.name+'.');
+    const tried=x.t.steps.filter((s,i)=>checked(x,i)).map(s=>s.title);photos=[];fill(x.t.title+'.'+(tried.length?` (I tried: ${tried.join(', ')}.)`:''));
+    if(was)toast('Your earlier words were replaced.',()=>setText(was,pics));
+  },
+  fixed(){fixedBox(here().o)},reopen(){alter(here().o.id,{fixed:false})},remove(){remove(here().o)},put(){const tell=later();put(here().o.id).then(ok=>ok&&tell('Saved. You both see it under Work orders.'))},
+  note(b,keys){const id=here().o.id;saveNote(id).then(ok=>{if(ok&&keys&&document.activeElement.matches('body,[data-do=note]'))document.getElementById('note-'+id)?.focus()})},again(){solve(here().o.id)},
+  jump(b,keys){const e=$(b.dataset.to);e.scrollIntoView({block:'center'});if(keys||e.dataset.step)e.focus({preventScroll:true});shift()}, // (a box to type in only from the keyboard, or a phone puts its own over the notes)
+  rescue(){copy(leftover(at().slice(2)),'Copied.')},reload(){location.reload()},
+  fact(b){saveFact(b.dataset.key)},leave(b){delete ui.typed['fact-'+b.dataset.key];keep('typed');redraw()},
+  change(b){const k='fact-'+b.dataset.key;touch(b.dataset.key);delete going[k];ui.typed[k]??={base:now(k),t:now(k)};redraw();const e=document.getElementById(k);e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+};
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('a[href^="#"]'),b=ev.target.closest('[data-do]');
+  if(a){if(a.hash!==location.hash)fresh=!('back'in a.dataset);if(a.hash==='#'+at())scrollTo(0,0)} // the link back works like the phone's own Back
+  if(b)DO[b.dataset.do](b,!ev.detail); // (no detail: it came from the keyboard)
+});
+document.addEventListener('input',ev=>{
+  const e=ev.target,k=e.id;
+  if(k==='wrong')setText(e.value);
+  else if('typed'in e.dataset){
+    const has=now(k);if(k.startsWith('fact-'))touch(k.slice(5));if(e.value===has&&!(has&&k.startsWith('fact-')))delete ui.typed[k];else ui.typed[k]={base:has,...ui.typed[k],t:e.value};
+    keep('typed');draw();
+  }
+});
+document.addEventListener('change',ev=>{
+  const e=ev.target,D=e.dataset;
+  if(D.set){ui[D.set]=e.value;keep(D.set);draw()}
+  else if(D.step){
+    if(tapped===D.step){e.checked=!e.checked;return} // a double tap counts once, or it would check off and take back
+    tapped=D.step;setTimeout(()=>{if(tapped===D.step)tapped=''},400);
+    const x=here(),{f,o}=x,mine=own(x),k='s'+D.step;if(!o){if(e.checked)mine[k]=true;else delete mine[k];ui.checks[f.id]={...mine,at:Date.now()};keep('checks');return draw()}
+    for(const s in mine)if(s in o)delete mine[s];
+    alter(o.id,{...mine,[k]:e.checked}).then(ok=>{if(ok&&!o.fixed&&ui.checks[o.from]){delete ui.checks[o.from];keep('checks')}});
+  }else if(e.id==='pick'){
+    const max=Math.min(4,room.maxCount),L=[...photos,...e.files];photos=L.slice(0,max);e.value='';if(L.length>max)toast('Up to '+count(max,'photo')+'.');draw();
+  }
+});
+document.addEventListener('submit',async ev=>{
+  ev.preventDefault();if(ev.target.id!=='fixedform')return;
+  const{id}=ev.target.dataset,tell=later(),up=stored(id)?.fixed?{}:{fixed:true,fixedOn:day()};
+  for(const k of ['worked','cost'])if(ui.typed[k+'-'+id])up[k]=typed(k+'-'+id).trim(); // (only what was typed here: the other phone may have written it down too)
+  close();
+  if(Object.keys(up).length&&!await alter(id,up)){if(order(id)&&at()==='w-'+id&&!$('#dlg').open){hush();fixedBox(order(id),S.error)}return}
+  for(const k in up)if(ui.typed[k+'-'+id]?.t.trim()===up[k])delete ui.typed[k+'-'+id];
+  keep('typed');if(at()==='w-'+id&&!$('#dlg').open){scrollTo(0,0);$('#main h2').focus({preventScroll:true})}
+  tell('Fixed. Well done!');
+});
+/* On a phone the keyboard takes half of the screen: the box goes to the top, so that a red card below it is seen. First the tap has to be over, and the second half
+   of a double tap must not open the emergency that has come under the finger */
+document.addEventListener('focusin',({target:e})=>{if(e.id==='wrong'&&matchMedia('(pointer:coarse)').matches)setTimeout(()=>{if(document.activeElement===e){scrollTo(0,e.getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10);shift()}})});
+try{history.scrollRestoration='manual'}catch{}
+addEventListener('hashchange',()=>{const b=!fresh;fresh=false;close();draw(b)});
+
+/* ---------- opening ---------- */
+window.claude?.hot?.snapshot?.(()=>ui);
+const start=async kept=>{
+  if(kept&&typeof kept==='object')Object.assign(ui,kept);
+  draw();S.open();
+  setTimeout(()=>{if(can===undefined){can=null;redraw()}},12000); // no word about Claude: then the page does without
+  let c=null;try{c=await window.claude?.use('sample')||null;if(c)room=(await c.limits?.())?.images||null}catch{}
+  can=c;redraw();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

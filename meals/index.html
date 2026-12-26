@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-9+ZZIkwoe2sJm5/7kAzNF6sbZvx5SbYQUTzarXwZZhQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Family meal planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planners">
+<meta name="theme-color" content="#0b1b52">
+<link rel="icon" href="../icon-192.png?v=86ac004d">
+<link rel="apple-touch-icon" href="../icon-180.png?v=69a7153b">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f0,#101a33);--card:light-dark(#fff,#1a2747);--ink:light-dark(#1b2447,#f3ecea);--soft:light-dark(#5a6280,#b3bad2);--line:light-dark(#ecd3cd,#33426b);--navy:#0b1b52;--red:light-dark(#c23a2b,#ff8d7c);--redbg:light-dark(#c23a2b,#b5382a);--warn:light-dark(#ffe3a8,#4d3b12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+header{background:#091f5b;height:clamp(130px,22vw,220px);position:relative;overflow:hidden;display:grid;place-items:center}
+header i{position:absolute;inset:0 auto 0 0;width:min(27%,338px);-webkit-mask:linear-gradient(90deg,#000 72%,#0000);mask:linear-gradient(90deg,#000 72%,#0000);background:url(header.jpg?v=2a693099) left center/auto 100% no-repeat}
+header i+i{left:auto;right:0;transform:scaleX(-1)}
+h1,h2{font-family:Rye,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{position:relative;color:#fff3d6;font-size:clamp(30px,5.4vw,52px);text-align:center;max-width:46vw;text-shadow:0 0 14px #0b1b52,0 0 26px #0b1b52,0 2px 4px #0b1b52}
+h2{font-size:26px;overflow-wrap:anywhere}h3{margin:0;font-size:18px;font-weight:600;line-height:1.25}
+p{margin:0}
+nav{position:sticky;top:0;z-index:3;background:var(--navy);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav a{color:#fff;text-decoration:none;text-align:center;padding:12px 2px;min-height:48px;font-weight:500;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:#f0a9a3;background:#1c2f70}
+main{max-width:1160px;margin:auto;padding:20px 16px 90px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+button,.btn{font:inherit;font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.go{background:var(--redbg);border-color:var(--redbg);color:#fff}
+button:disabled,[inert] button{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #4b8fe0;outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+::placeholder{color:var(--soft);opacity:1}
+textarea{min-height:130px;resize:vertical}
+label.f{display:grid;gap:4px;font-weight:500}.soft{color:var(--soft)}.sm{font-size:14px}
+#days{display:grid;gap:10px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+#days>p{grid-column:1/-1;min-height:70vh} /* while the dinners are opening it takes the room of the seven nights, so the page does not jump */
+.day{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:space-between}
+.day.now{border-color:var(--red);border-width:2.5px}
+.day b{font-weight:600}.day a.m{color:var(--ink);font-size:19px;font-weight:600;line-height:1.2;text-underline-offset:3px}
+.step{display:inline-flex;align-items:center;gap:4px}.step button{width:44px;padding:0;font-size:20px}.step span{min-width:5.4em;text-align:center}
+.cols{columns:320px 3;column-gap:28px;margin-top:14px}
+section.a{break-inside:avoid;margin-bottom:22px}section.a h3{border-bottom:2px solid var(--line);padding-bottom:6px}
+.tick{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);min-height:44px;cursor:pointer}
+.tick input{appearance:none;flex:none;width:24px;min-height:24px;height:24px;padding:0;border-radius:7px;border:2px solid var(--soft);margin:0;cursor:pointer}
+.tick input:checked{background:var(--redbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--redbg)}
+.tick>span{flex:1}.tick:has(:checked)>span{color:var(--soft);text-decoration:line-through}
+.tick small{display:block;color:var(--soft);font-size:14px}
+.tick button{min-height:32px;padding:0 10px}
+.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--redbg)}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));margin-top:14px}
+.rc{display:grid;gap:4px;text-align:left;justify-content:stretch;align-content:start;padding:14px}
+.note{background:var(--warn);border-radius:12px;padding:10px 14px;margin-top:12px}
+.two{display:grid;gap:26px;margin-top:18px}@media(min-width:760px){.two{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+ul.ing{list-style:none;padding:0;margin:8px 0}ul.ing li{padding:7px 0;border-bottom:1px solid var(--line)}
+ol{padding-left:1.4em;margin:8px 0 20px}ol li{padding:5px 0}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px);gap:8px;align-items:center;padding:4px 0}.prow select{padding-left:8px;padding-right:2px}
+form{display:grid;gap:16px;max-width:720px;margin-top:16px}
+dialog{width:min(720px,100vw - 20px);max-height:88dvh;border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:18px}dialog::backdrop{background:#0009}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6f82c4;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;width:max-content;max-width:94vw}#toast[hidden]{display:none}
+#saving{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--warn);text-align:center;font-weight:500;padding:10px 14px}#saving:not([hidden])+#toast{bottom:76px}
+/* shopping lists */
+.picker{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:3px 3px 10px;margin:0 -3px}
+.picker button{flex:none;white-space:nowrap}
+.picker [aria-current],[aria-pressed=true]{background:var(--navy);border-color:light-dark(var(--navy),#6f82c4);color:#fff}
+#addform{display:flex;gap:10px;max-width:none;margin-top:14px}#addform input{flex:1;width:auto}
+#addhint{margin-top:6px}#rows{margin-top:12px}
+.it{align-items:center;gap:6px;padding:2px 0;cursor:default}
+.it input{width:30px;height:30px;min-height:30px;border-radius:8px;margin:7px;position:relative}
+.it input::after{content:"";position:absolute;inset:-9px}
+.it input:checked{background-size:22px}
+.it .txt,.hd .txt{flex:1;display:block;text-align:left;border:0;border-radius:8px;background:none;font-weight:400;min-height:44px;padding:10px 4px;overflow-wrap:anywhere}
+.it:has(:checked) .txt{color:var(--soft);text-decoration:line-through}
+.hd{display:flex;align-items:center;gap:6px;background:var(--line);border-radius:10px;margin:14px 0 4px;padding-left:10px}
+.hd .txt{font-weight:600;letter-spacing:.03em}
+.plus{flex:none;width:44px;padding:0;font-size:24px;line-height:1;border:0;background:none}.mode label.txt{cursor:pointer;padding-block:14px}
+.grip,.it>.grip{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#rows.drag>*{transition:transform .15s}
+#rows>.dragging{transition:none;position:relative;z-index:2;background:var(--card);border-radius:10px;box-shadow:0 6px 18px #0005}
+.cart{margin:20px 0 2px;font-weight:600}
+.it .new{display:inline;color:var(--red);font-weight:600;font-size:13px;margin-left:6px}
+.mode #addform,.mode #addhint,.mode .grip,.instore header{display:none}
+.mode .note{margin-top:8px;padding:4px 12px;font-size:14px}
+.mode .it,.mode .hd{min-height:56px}.mode .it .txt,.mode .hd .txt{font-size:18px}
+details{margin-top:18px}summary{cursor:pointer;padding:10px 0;font-weight:500;width:max-content;max-width:100%}
+.tick.plain:has(:checked)>span{color:inherit;text-decoration:none}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:500}
+.radio{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:12px;cursor:pointer}
+.radio input{flex:none;width:24px;height:24px;min-height:24px;padding:0;margin:0;accent-color:var(--redbg)}
+.dlgbar{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 18px;margin:12px 0 -18px}.dlgbar .row{margin-top:0}.dlgbar p{font-size:16px;font-weight:500;padding-bottom:10px}
+#rform input{scroll-margin-top:90px}dialog h2:focus{outline:none}#dlgmsg:empty{display:none}
+</style>
+<style>#allp{display:flex;align-items:center;min-height:44px;padding:0 16px;background:#0b1b52;color:#fff3d6;font:500 15px/1.3 Fredoka,system-ui,sans-serif;text-decoration:none}#allp:focus-visible{outline:3px solid #4b8fe0;outline-offset:-3px}.instore #allp{display:none}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}</style>
+</head>
+<body>
+<a id="allp" href="../">‹ All planners</a>
+<header><i></i><i></i><h1>Family meal planner</h1></header>
+<nav aria-label="Pages"><a href="#week">Week</a><a href="#shopping">Shopping</a><a href="#prep">Prep day</a><a href="#recipes">Recipes</a></nav>
+<main id="main"><p>Opening your planner…</p></main>
+<dialog id="dlg" aria-label="Choose a dinner"></dialog>
+<p id="saving" role="status" hidden></p>
+<div id="toast" role="status" hidden></div>
+<script src="../family-db.js?v=930913d6"></script>
+<script>
+{
+const $=s=>document.querySelector(s),main=$('#main'),dlg=$('#dlg'),toastEl=$('#toast');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const AISLES=['Produce','Meat and fish','Dairy and eggs','Bakery','Dry goods and tins','Frozen','Other','Cupboard staples'];
+/* Every plain object also answers to words like constructor. Such a word can come from outside (the address, a stored recipe). A list that starts
+   with __proto__:null, or is made with Object.create(null), does not know it. */
+const SPECIAL={__proto__:null,_left:'Leftovers',_out:'Eating out'};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const at=(s,n=0)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d+n)};
+const add=(s,n)=>iso(at(s,n));
+const today=()=>iso(new Date()),weekOf=s=>add(s,-at(s).getDay());
+const nice=s=>at(s).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+let db=null,recipes=Object.create(null),plan={},checks={},week=weekOf(today()),unsub=[],ready=0,query='',undo=null,edit=null,confirmDel='';
+/* things remembered on this phone or computer only; the page works the same if that memory is missing */
+const mem={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
+
+/* ---------- amounts ---------- */
+const FR=[[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾']];
+const num=n=>{const w=Math.floor(n+.02),f=n-w;if(f<.06)return String(w);const h=FR.find(x=>Math.abs(x[0]-f)<.06);return h?(w||'')+h[1]:String(Math.round(n*10)/10)};
+const BASE={__proto__:null,g:['g',1],kg:['g',1000],ml:['ml',1],l:['ml',1000],tsp:['ml',5],tbsp:['ml',15],cup:['ml',250]};
+const plural=(u,q)=>q>1&&/^(tin|clove|cup)$/.test(u)?u+'s':u;
+function amount(q,u){
+  if(u==='g')return q>=1000?num(q/1000)+' kg':Math.round(q)+' g';
+  if(u==='ml')return q>=1000?num(q/1000)+' l':Math.round(q)+' ml';
+  return num(q)+(u?' '+plural(u,q):'');
+}
+function many(n,q){if(q<=1||/(s|h|ch|c|d|n|oli)$/.test(n)&&!/(onion|lemon|bun|egg|avocado|stalk)$/.test(n))return n;return /(tomato)$/.test(n)?n+'es':n+'s'}
+const line=(i,k=1)=>{const q=i.q*k;if(!q)return esc(i.n);return '<b>'+esc(amount(q,i.u))+'</b> '+esc(i.u?i.n:many(i.n,q))};
+
+/* ---------- the week ---------- */
+const dates=()=>DAY.map((_,i)=>add(week,i));
+const meals=()=>dates().map((d,i)=>{const p=plan[d],r=p&&recipes[p.recipe];return r&&{d,i,p,r,k:(p.serves||r.serves)/r.serves}}).filter(Boolean);
+/* how one ingredient is worded on a shopping list: its amount in round shop sizes, and its name (plural when needed).
+   Only the wording is rounded: gather() keeps the true amount as raw, and that is what a row stores and adds to. */
+function wording(e){
+  let q=e.q,text;
+  if(e.u==='ml'&&e.spoon)text=q>=15?num(q/15)+' tbsp':num(q/5)+' tsp';
+  else{if(!['g','ml','clove'].includes(e.u))q=Math.ceil(q-.01);text=q?amount(q,e.u):''}
+  return {q,text,name:e.u?e.n:many(e.n,q)};
+}
+const rowText=e=>e.name+(e.text?', '+e.text:'');
+/* the ingredients of some dinners, the same ingredient added together, in the order they are first met */
+function gather(ms){
+  const m=new Map;
+  for(const {r,k} of ms)for(const g of r.ings||[]){
+    const b=BASE[g.u]||[g.u||'',1],key=g.n.toLowerCase()+'|'+b[0];
+    const e=m.get(key)||{key,n:g.n,a:AISLES.includes(g.a)?g.a:'Other',u:b[0],q:0,units:new Set};
+    e.q+=g.q*k*b[1];e.units.add(g.u);m.set(key,e);
+  }
+  return [...m.values()].map(e=>{
+    e.spoon=[...e.units].every(u=>u==='tsp'||u==='tbsp');
+    return Object.assign(e,{raw:e.q},wording(e));
+  });
+}
+const groceries=ms=>gather(ms).sort((a,b)=>a.n.localeCompare(b.n));
+
+/* ---------- saving ---------- */
+const ids=s=>encodeURIComponent(s).replace(/[^A-Za-z0-9]/g,'_').slice(0,180);
+let chain=Promise.resolve(),saveError='';
+const GONE={items:'A row',lists:'That list',plan:'A dinner'};
+/* a steady line for as long as something is not saved yet, counted from the moment the oldest change was made, or from the last time that anything was saved.
+   Every change goes through save(), so that is where they are counted. */
+let starts=[],barTimer=0;
+function bar(){
+  const e=$('#saving'),n=starts.length,ms=n?performance.now()-starts[0].at:0;clearTimeout(barTimer);
+  if(ms<1000)e.hidden=true;
+  else{const t='Not saved yet: '+n+(n===1?' change':' changes')+'. '+(ms<8000?'Keep this page open.':'Check your connection, and keep this page open.');if(e.textContent!==t)e.textContent=t;e.hidden=false}
+  if(n&&ms<8000)barTimer=setTimeout(bar,(ms<1000?1000:8000)-ms+5);
+}
+function save(fn){
+  if(!db){toast(saveError='Not saved. Open your family link first.');return Promise.resolve(false)}
+  const mine={at:performance.now()};starts.push(mine);bar();
+  // the database has no "not allowed" code: someone who may only look is refused with invalid_argument. "gone" comes from write()
+  return chain=chain.then(fn).then(()=>true,e=>{
+    toast(saveError='That did not save. '+(e?.code==='gone'?GONE[e.c]+' was just deleted on another phone.':e?.code==='invalid_argument'?'Your family link does not work any more. Ask for the new one.':'Check your connection and try again.'));
+    return false;
+  }).then(ok=>{starts=starts.filter(x=>x!==mine);bar();return ok});
+}
+/* nights is a list of [date, dinner, only], with null for the dinner to empty that night. They go through change(), so a dinner that is
+   still being saved is on the screen already. With only, the night is left alone unless it still has that recipe, or still is empty ('').
+   Fill, Copy and Undo use it, because the night can be given another dinner in the meantime, here or on the other phone. */
+const setPlan=nights=>change(nights.map(([d,v,only])=>({c:'plan',id:d,only,...(v?{set:{week:weekOf(d),recipe:v.recipe,serves:v.serves||0,...(v.listed?{listed:true}:{})}}:{del:1})})));
+const setCheck=(key,done)=>change([{c:'checks',id:week+'_'+ids(key),set:{week,key,done,q:0}}]);
+
+/* ---------- changes that show at once ----------
+   srv is the last thing the database told us. pend holds changes made here that are still being saved.
+   What is on screen (lists, items, plan, checks) is always srv with pend laid over it, so a change shows at once,
+   news from the other phone never wipes it out, and a change that fails to save simply drops away.
+   One change is {c:collection, id, and one of: set:{whole document}, up:{fields to merge}, del:1, unlist:1}. For only, see setPlan. */
+const clone=v=>JSON.parse(JSON.stringify(v));
+/* got: an answer has come. 1 means only an old copy kept on the phone, 2 that the database itself has answered. For plan and checks it is about
+   the week on the screen, and once it is 2 it stays 2. For lists, items and recipes it is about the newest answer. */
+const srv={lists:{},items:{},plan:{},checks:{}},got={lists:0,items:0,plan:0,checks:0,recipes:0};
+/* The first thing to come about the recipes, the lists or the rows can be that old copy. When it proves nothing it is passed over, as if nothing had
+   come, and the page goes on opening. On Claude that is a copy with nothing in it, or only what was just added here. The family's own website
+   says more (known). true: this phone has had the whole list before, so even an empty copy can be believed. false: it never had, so the copy
+   is only a part of it: what was added on this phone without signal. */
+const unproven=s=>{const m=s.metadata||{};return m.fromCache&&!m.known&&('known'in m||!s.docs.some(d=>!d.metadata?.hasPendingWrites))};
+let lists={},items={},pend=[];
+const taken=(o,p)=>o.only!=null&&(p?.recipe||'')!==o.only; // p: what that night has now
+function apply(t,o){
+  if(o.c==='plan'&&weekOf(o.id)!==week)return; // a night in a week that is not on screen
+  const m=t[o.c];
+  if(taken(o,m[o.id]))return;
+  if(o.del)delete m[o.id];
+  else if(o.set)m[o.id]={...o.set};
+  else if(m[o.id]){m[o.id]={...m[o.id],...o.up};if(o.unlist)delete m[o.id].listed}
+}
+function rebuild(){const t=clone(srv);pend.forEach(o=>apply(t,o));lists=t.lists;items=t.items;plan=t.plan;checks={};
+  // the "sent to a list" mark says which dinner was sent, so it never counts for another one that took its place meanwhile (true is from before that)
+  for(const p of Object.values(plan))if(p.listed)p.listed=p.listed===true||p.listed===p.recipe;
+  for(const v of Object.values(t.checks))checks[v.key]=v}
+async function write(o){
+  const d=db.doc(o.c+'/'+o.id);
+  if(o.unlist){ // take the "sent to a list" mark off a night: read it fresh, so nothing else on it is lost
+    const s=await d.get();if(!s.exists)return;const v={...s.data()};if(!v.listed)return;
+    if(s.metadata?.fromCache)return d.update({listed:false}); // an old copy: only the mark is changed
+    delete v.listed;return d.set(v);
+  }
+  if(o.only!=null){ // what does that night have by now? It is read first when its week is not on the screen, or not known yet
+    let p=srv.plan[o.id],old;
+    if(got.plan<2||weekOf(o.id)!==week){const s=await d.get();p=s.exists&&s.data();old=s.metadata?.fromCache}
+    if(taken(o,p)){if(old)throw{code:'unavailable'};return} // an old copy on the phone is no reason to pass over a night without a word
+  }
+  if(o.del)return d.delete();
+  if(o.set)return d.set(o.set);
+  try{return await d.update(o.up)}catch(e){
+    // the database refuses in the same words when you may only look and when there is nothing there any more (deleted on
+    // the other phone, and the news is still on its way here), so look which it is, and take what is gone off the screen
+    if(e?.code!=='invalid_argument'||(await d.get()).exists)throw e;
+    delete srv[o.c][o.id];throw{code:'gone',c:o.c};
+  }
+}
+/* Only a part of something is sent (up) when the database has it. While its own first save is still on its way, all of it is sent: that save can
+   be refused, and then there would be nothing to change, and the page would say that the other phone had just deleted it. The same for a dinner
+   that takes the place of another one, or its servings would go to the old one. */
+const whole=o=>{const now={lists,items,plan}[o.c]?.[o.id],was=srv[o.c][o.id];return o.up&&now&&(!was||was.recipe!==now.recipe)?{c:o.c,id:o.id,set:{...now,...o.up}}:o};
+function change(ops){
+  if(!ops.length)return Promise.resolve(true);
+  ops=ops.map(whole);pend.push(...ops);rebuild();draw();
+  return save(async()=>{for(const o of ops){await write(o);apply(srv,o);starts.forEach(x=>x.at=Math.max(x.at,performance.now()-1000));bar()}})
+    .then(ok=>{pend=pend.filter(o=>!ops.includes(o));rebuild();draw();return ok});
+}
+/* An open keyboard lies over the bottom of the page on a phone, and the message bar with it. While it is open the bar stands at the top of what can be seen */
+{const v=window.visualViewport,f=()=>{toastEl.style.cssText=document.documentElement.clientHeight-v.height>120?'bottom:auto;top:'+(v.offsetTop+8)+'px':''};if(v)for(const e of['resize','scroll'])v.addEventListener(e,f)}
+function toast(t,fn,ms){
+  toastEl.innerHTML='<span>'+esc(t)+'</span>'+(fn?'<button id="undo">Undo</button>':'');undo=fn;toastEl.hidden=false;
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{const b=toastEl.getBoundingClientRect();toastEl.hidden=true;if(fn&&!dlg.open)shift(b.top,null,b.bottom)},ms||(fn?8000:5000));
+}
+/* The dinners of the week on the screen. The first answer about them can be a copy kept on the phone, which may be old or have nothing in
+   it. Until the database itself has answered once (got.plan is 2), the page shows the dinners in that copy with a line that they may be
+   old, calls no other night empty and changes nothing. After that one night can be changed at any time, also without signal. To fill in,
+   copy, clear or send to a list, it must be certain right now what is planned (surePlan). */
+let surePlan=false,planSlow=false,planFail=false,planTimer=0,opened=0; // planSlow: it takes long. planFail: a listener has ended, so nothing more will come
+function watchWeek(){
+  const n=++opened; // an answer from before the week was changed can still come in, also an old one about this same week: it does not count
+  unsub.forEach(f=>f());srv.plan={};srv.checks={};unsub=[];got.plan=got.checks=0;planFail=false;waitPlan();rebuild();if(!db)return;
+  for(const c of['plan','checks'])unsub.push(db.collection(c).where('week','==',week).onSnapshot(s=>{
+    if(n!==opened)return;
+    const old=s.metadata?.fromCache;got[c]=old?got[c]||1:2;
+    if(c==='plan'){if(!old)surePlan=true;else if(surePlan)waitPlan()}
+    srv[c]={};s.docs.forEach(d=>srv[c][d.id]=d.data());rebuild();draw();
+  },()=>{if(n===opened){planFail=true;if(c==='plan')surePlan=false;ready?draw():fail()}}));
+}
+/* if the database itself has not answered after 10 seconds the page says so. It keeps listening, and shows the dinners when they come */
+function waitPlan(){surePlan=planSlow=false;clearTimeout(planTimer);planTimer=setTimeout(()=>{planSlow=true;if(!surePlan||!got.checks)draw()},10000)}
+/* what stands in the place of something that has not come yet, and the line above what may be old (also: another reason for that line) */
+const opening=(what='dinners')=>planFail||planSlow?`Your ${what} cannot be reached yet. Check your connection${planFail?', then close this page and open it again.':'. They will show here by themselves.'}`:`Opening your ${what}…`;
+const oldCopy=also=>got.plan&&(also||got.plan<2||!surePlan&&(planFail||planSlow))?`<p class="note">This may not be your newest plan. Check your connection${planFail?', then close this page and open it again':''}.</p>`:'';
+/* is it certain what is planned? If not, say so */
+const certain=()=>surePlan||(toast(planFail?opening():'Still checking what is planned. Try again in a moment.'),false);
+const mayChange=()=>got.plan>1||certain(); // enough to change one night
+const fail=()=>{if(!ready){ready=-1;draw()}};
+const go=n=>{week=add(week,n*7);watchWeek();draw()};
+
+/* ---------- pages ---------- */
+const weekBar=()=>`<div class="row sp"><div><h2>${nice(week)} to ${nice(add(week,6))}</h2><p class="soft">${week===weekOf(today())?'This week':week===add(weekOf(today()),7)?'Next week':at(week).getFullYear()}</p></div>
+<div class="row"><button data-go="-1">Earlier</button><button data-go="0" ${week===weekOf(today())?'disabled':''}>This week</button><button data-go="1">Later</button></div></div>`;
+const empty=t=>`<p style="margin:26px 0 14px">${t}</p><a class="btn go" href="#week">Plan the week</a>`;
+const pages={
+week(){
+  const n=dates().filter(d=>plan[d]).length,full=surePlan&&n===7?'disabled':''; // until it is certain what is planned these buttons are never grey: a tap says why not
+  return weekBar()+oldCopy()+`<div id="days">${!got.plan?`<p>${opening()}</p>`:dates().map((d,i)=>{
+    const p=plan[d],r=p&&recipes[p.recipe],s=p&&SPECIAL[p.recipe];
+    return `<div class="day ${d===today()?'now':''}"><div class="row sp"><b>${DAY[i]}</b><span class="soft">${d===today()?'Today':nice(d)}</span></div>`+
+    (r?`<a class="m" href="#r-${esc(p.recipe)}">${esc(r.name)}</a><p class="soft sm">${esc(r.mins)} minutes on the night</p>${p.listed?'<p class="soft sm">On the shopping list</p>':''}<div class="row sp"><span class="step"><button data-serve="${d}" data-n="-1" aria-label="Fewer servings on ${DAY[i]}">−</button><span>${esc(p.serves||r.serves)} servings</span><button data-serve="${d}" data-n="1" aria-label="More servings on ${DAY[i]}">+</button></span><button data-pick="${d}">Change</button></div>`
+    :p?`<b style="font-size:19px">${s||(got.recipes>1?'Recipe removed':'Not known yet')}</b><div class="row"><button data-pick="${d}">Change</button></div>`
+    :got.plan>1?`<button class="go" data-pick="${d}">Choose a dinner</button>`:'<p class="soft">Not known yet</p>')+'</div>'}).join('')}</div>
+  <div class="row" style="margin-top:18px"><button class="go" data-act="sendweek" ${meals().length?'':'disabled'}>Add dinners to the shopping list</button></div>
+  <div class="row" style="margin-top:10px"><button data-fill ${full}>Fill the empty nights for me</button><button data-copy ${full}>Copy last week</button><button data-clear ${surePlan&&!n?'disabled':''}>Clear the week</button></div>`;
+},
+prep(){
+  const m=got.plan?meals():[];
+  if(!m.length&&surePlan)return weekBar()+empty('Once you choose dinners, the jobs you can do ahead show up here.');
+  if(!m.length||!got.checks)return weekBar()+`<p style="margin-top:16px">${opening(m.length?'prep jobs':'dinners')}</p>`;
+  const jobs=m.flatMap(x=>(x.r.prep||[]).map((_,j)=>'p:'+x.d+':'+x.p.recipe+':'+j)),done=jobs.filter(k=>checks[k]?.done).length;
+  return weekBar()+oldCopy(planFail||got.checks<2)+`<p style="margin-top:14px"><b>${done} of ${jobs.length}</b> prep jobs done, if you prep on Sunday</p><div class="bar"><i style="width:${jobs.length?done/jobs.length*100:0}%"></i></div>
+  <div class="cols">${m.map(x=>{const late=x.i>x.r.hold;return `<section class="a"><h3>${DAY[x.i]}: <a href="#r-${esc(x.p.recipe)}" style="color:inherit">${esc(x.r.name)}</a></h3>
+  ${Math.abs(x.k-1)>.01?`<p class="soft sm" style="padding-top:8px">You are making ${esc(x.p.serves)} servings. The steps are written for ${esc(x.r.serves)}, so scale any amounts in them.</p>`:''}
+  ${late?`<p class="note sm">Keeps ${esc(x.r.hold)} ${x.r.hold===1?'day':'days'} in the fridge, so Sunday is too early. ${x.r.freeze?esc(x.r.freeze)+' Or prep':'Prep'} it on ${DAY[x.i-Math.min(x.r.hold,1)]} instead.</p>`:''}
+  ${(x.r.prep||[]).map((t,j)=>{const k='p:'+x.d+':'+x.p.recipe+':'+j;return `<label class="tick"><input type="checkbox" data-key="${esc(k)}" ${checks[k]?.done?'checked':''}><span>${esc(t)}</span></label>`}).join('')||'<p class="soft" style="padding-top:8px">Nothing to do ahead.</p>'}</section>`}).join('')}</div>`;
+},
+recipes(){
+  return `<div class="row sp"><h2>Recipes</h2><a class="btn go" href="#new">Add a recipe</a></div><input id="find" type="search" aria-label="Search recipes" placeholder="Search by name or ingredient" value="${esc(query)}" style="margin-top:14px"><div class="list" id="found">${cards()}</div>`;
+},
+recipe(id){
+  const r=recipes[id];if(!r)return `<h2>That recipe is not here${got.recipes>1?'':' yet'}</h2><p style="margin:12px 0">${got.recipes>1?'It may have been removed.':'The newest recipes are still on their way.'}</p><a class="btn" href="#recipes">All recipes</a>`;
+  const night=meals().find(x=>x.p.recipe===id),k=night?night.k:1;
+  return `<div class="row sp"><h2>${esc(r.name)}</h2><div class="row"><button data-act="sendrecipe" data-id="${esc(id)}">Add to a shopping list</button><a class="btn" href="#edit-${esc(id)}">Edit</a><button data-del="${esc(id)}">${confirmDel===id?'Tap again to delete':'Delete'}</button></div></div>
+  ${night?oldCopy():''}<p class="soft" style="margin-top:8px">${night?`${esc(night.p.serves||r.serves)} servings, for ${DAY[night.i]}`:esc(r.serves)+' servings'}. ${esc(r.mins)} minutes on the night. Prepped parts keep ${esc(r.hold)} ${r.hold===1?'day':'days'} in the fridge.</p>
+  <div class="two"><div><h3>Ingredients</h3><ul class="ing">${(r.ings||[]).map(i=>`<li>${line(i,k)}</li>`).join('')}</ul></div>
+  <div><h3>Ahead of time</h3><ol>${(r.prep||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>Nothing to do ahead.</li>'}</ol><h3>On the night</h3><ol>${(r.cook||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+  ${Math.abs(k-1)>.01?`<p class="note">The ingredients are scaled to your servings. Any amounts written in the steps are for ${esc(r.serves)}.</p>`:''}
+  ${r.freeze?`<h3 style="margin-top:14px">Freezing</h3><p>${esc(r.freeze)}</p>`:''}${r.kid?`<h3 style="margin-top:14px">For the little one</h3><p>${esc(r.kid)}</p>`:''}</div></div>`;
+},
+form(id){
+  const r=recipes[id],key='draft-'+(id||'new');
+  let d=edit?.key===key?edit:null;if(!d)try{d=JSON.parse(localStorage.getItem(key))}catch{}
+  const there=!id&&recipes[d?.id]&&!saving.has(d.id); // that new recipe was stored after all, though this page never heard so
+  if(there&&d.sent===asSent(d)){d=null;mem.set(key,'')} // nothing was typed since, so the next one starts empty, with an id of its own
+  // a new recipe has its id from the start, kept with its draft, so saving it again writes the same one and never makes a second
+  edit=d||{key,id:id||newId('u'),typed:id?{}:0,...boxes(r)};catchUp();
+  if(!edit.id){edit.id=newId('u');keep()} // a draft from before that
+  const e=edit,F=(k,t,x='')=>`<label class="f">${t}<input id="e-${k}" data-e="${k}" value="${esc(e[k])}" ${x}></label>`,T=(k,t,h)=>`<label class="f">${t}<textarea id="e-${k}" data-e="${k}" placeholder="${h}">${esc(e[k])}</textarea></label>`;
+  return `<h2>${id||there&&d?.sent?'Edit recipe':'Add a recipe'}</h2><form id="rform">${F('name','Name','required maxlength="90"')}
+  <div class="row" style="align-items:end">${['serves|Servings|1|30','mins|Minutes on the night|0|600','hold|Days it keeps in the fridge|0|14'].map(s=>{const[k,t,a,b]=s.split('|');return `<div style="flex:1 1 150px">${F(k,t,`type="number" min="${a}" max="${b}" required`)}</div>`}).join('')}</div>
+  ${T('ings','Ingredients, one on each line','For example:&#10;500 g ground beef&#10;1 onion&#10;2 tbsp olive oil')}<div id="parsed">${parsed()}</div>
+  ${T('prep','What you can do ahead, one step on each line','For example: Dice the onion.')}${T('cook','What to do on the night, one step on each line','For example: Heat the oven to 200°C.')}
+  ${F('freeze','Freezing note (optional)','maxlength="300"')}${F('kid','Little one note (optional)','maxlength="300"')}
+  <div class="row"><button class="go">Save recipe</button><button type="button" data-cancel>Cancel</button></div></form>`;
+}};
+/* what the boxes of the form say for a recipe (none: a new one) */
+const boxes=r=>({name:r?.name||'',serves:r?.serves||4,mins:r?.mins||30,hold:r?.hold??3,freeze:r?.freeze||'',kid:r?.kid||'',ings:(r?.ings||[]).map(i=>[i.q?+(+i.q).toFixed(2):'',i.u,i.n].filter(Boolean).join(' ')).join('\n'),prep:(r?.prep||[]).join('\n'),cook:(r?.cook||[]).join('\n'),aisle:Object.fromEntries((r?.ings||[]).map(i=>[i.n.toLowerCase(),i.a]))});
+/* A box that nobody typed in shows, and saves, what the recipe says by now: the other phone may have changed it since, or only an old copy of it
+   had come when the form was opened. typed: the boxes that someone typed in (a new recipe has no such list, there all of it is typed) */
+const catchUp=()=>{const r=recipes[edit.id];if(r&&edit.typed)for(const[k,v]of Object.entries(boxes(r)))if(!edit.typed[k])edit[k]=v};
+function cards(pick){
+  const q=query.trim().toLowerCase(),l=Object.entries(recipes).filter(([,r])=>!q||(r.name+' '+(r.ings||[]).map(i=>i.n).join(' ')).toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  const used=got.plan>1?meals().map(m=>m.p.recipe):[];
+  return l.map(([id,r])=>{const b=`<h3>${esc(r.name)}</h3><span class="soft sm">${esc(r.mins)} minutes on the night. Keeps ${esc(r.hold)} ${r.hold===1?'day':'days'}${r.freeze?', freezes well':''}.${used.includes(id)?' <b>In this week.</b>':''}</span>`;
+    return pick?`<button class="rc" data-choose="${esc(id)}">${b}</button>`:`<a class="btn rc" href="#r-${esc(id)}">${b}</a>`}).join('')||`<p>${q?'No recipe matches that.':'No recipes yet. Add your first one.'}</p>`;
+}
+
+/* ---------- reading typed ingredients ---------- */
+const UNIT={__proto__:null,gram:'g',grams:'g',g:'g',kg:'kg',ml:'ml',l:'l',litre:'l',litres:'l',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',cup:'cup',cups:'cup',tin:'tin',tins:'tin',can:'tin',cans:'tin',clove:'clove',cloves:'clove',lb:'lb',lbs:'lb',oz:'oz',bunch:'bunch',pack:'pack',package:'pack'};
+const GUESS=[['Frozen',/frozen/],['Cupboard staples',/oil|salt|pepper$|flour|sugar|cumin|paprika|oregano|thyme|basil dried|dried|powder|vinegar|soy|honey|mustard|mayo|ketchup|cinnamon|spice|vanilla|worcester/],['Dry goods and tins',/broth|stock|rice|pasta|noodle|spaghetti|macaroni|bean(?!s?$)|black bean|kidney|chickpea|lentil|tomato paste|crushed|diced tomato|coconut milk|salsa|sauce|crumb|oat|cereal|peanut/],['Meat and fish',/beef|chicken|pork|turkey|ham|bacon|sausage|fish|salmon|tuna|shrimp|lamb|steak/],['Dairy and eggs',/milk|cheese|butter|cream|yogurt|egg/],['Bakery',/bread|bun|tortilla|roll|bagel|pita/],['Produce',/onion|garlic|carrot|pepper|tomato|potato|lettuce|broccoli|apple|banana|lemon|lime|celery|spinach|cabbage|ginger|zucchini|squash|mushroom|bean|pea|corn|avocado|cucumber|herb|parsley|cilantro|kale|berr/]];
+const V={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3};
+const known=n=>{for(const r of Object.values(recipes))for(const i of r.ings||[])if(i.n.toLowerCase()===n)return i.a};
+function parse(){
+  return edit.ings.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{
+    const m=s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*[.,]?\d*\s*[¼½¾⅓⅔]|\d+(?:[.,]\d+)?)\s*(.*)$/);let q=0,rest=s,u='';
+    if(m){rest=m[2];q=m[1].trim().split(/\s+|(?=[¼½¾⅓⅔])/).reduce((t,x)=>t+(V[x]||(x.includes('/')?x.split('/')[0]/x.split('/')[1]:+x.replace(',','.'))),0)||0;const w=rest.match(/^([A-Za-z]+)\.?\s+(?:of\s+)?(.+)$/);if(w&&UNIT[w[1].toLowerCase()]){u=UNIT[w[1].toLowerCase()];rest=w[2]}}
+    const n=(rest||s).slice(0,80),k=n.toLowerCase();return {q,u,n,a:Object.hasOwn(edit.aisle,k)&&edit.aisle[k]||known(k)||(GUESS.find(g=>g[1].test(k))||['Other'])[0]};
+  });
+}
+const parsed=()=>{const l=parse();return l.length?`<p class="soft sm">Check the aisle for each one:</p>${l.map((i,j)=>`<div class="prow"><span>${line(i)}</span><select id="ai${j}" data-aisle="${esc(i.n.toLowerCase())}" aria-label="Aisle for ${esc(i.n)}">${AISLES.map(a=>`<option ${a===i.a?'selected':''}>${a}</option>`).join('')}</select></div>`).join('')}`:''};
+const keep=()=>{try{localStorage.setItem(edit.key,JSON.stringify(edit))}catch{}};
+const asSent=e=>JSON.stringify({...e,sent:0}); // all that is in the form. Save keeps this in the draft of a new recipe, so the page can tell later whether anything was typed since
+const drop=()=>{try{localStorage.removeItem(edit.key)}catch{}edit=null};
+const saving=new Set; // the recipes being saved right now. Meanwhile the form is locked, and its button says so
+function lockForm(){const f=$('#rform');if(f){f.inert=saving.has(edit?.id);f.querySelector('.go').textContent=f.inert?'Saving…':'Save recipe'}}
+
+/* ---------- shopping lists ---------- */
+let cur=mem.get('shop-list')||'',mode=+mem.get('shop-mode')||0,wake=null,build=null,addText='',confirmList='',optsOpen=false,shopFail=false;
+let shopOld=false,oldTimer=0; // shopOld: for 10 seconds the lists or their rows have been only an old copy kept on this phone
+let sureLists=false,shopSlow=false; // sureLists: the database itself (not a copy kept on this phone from an earlier visit) has told us which lists there are
+let listTimer=0,shownList='',oldRows=null; // the rows that were on the lists when Shopping mode was switched on, and those ticked since
+let send=null,sendTo=mem.get('shop-to')||'',sendGroup=mem.get('shop-group')==='recipe'?'recipe':'aisle',drag=null;
+const GRIP='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+/* the parts of the Shopping page that stay put, so the add box is never rebuilt while someone types in it */
+const SHELL=`<div id="shop"><div id="picker" class="picker" role="group" aria-label="Your lists"></div><div id="shophead"></div>
+<form id="addform"><input id="additem" list="sugg" aria-label="Add an item" placeholder="Add an item" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="go" id="addgo">Add</button></form>
+<p id="addhint" class="soft sm">Type a word in CAPITALS, like PRODUCE, to start a section. What you type next goes under it.</p><datalist id="sugg"></datalist>
+<div id="shopold"></div><div id="rows"></div><div id="shopfoot"></div></div>`;
+const issued=new Set;
+function newId(p){let id;do id=p+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0');while(issued.has(id));issued.add(id);return id}
+/* when a row was made. One that took the place of another row has that row's time (at), but its own id starts with its own time */
+const born=x=>Math.max(+x.at||0,parseInt(x.id.slice(1,9),36)||0);
+const isHeading=t=>(t.match(/\p{L}/gu)||[]).length>=3&&t===t.toUpperCase()&&t!==t.toLowerCase();
+const things=n=>n+(n===1?' thing':' things');
+/* the lists in order. Until one is stored there is one list called Groceries, which is saved the first time it is needed */
+const allLists=()=>{
+  const l=Object.entries(lists).map(([id,v])=>({...v,id,name:String(v.name||'List')})).sort((a,b)=>(+a.pos||0)-(+b.pos||0)||(a.at||0)-(b.at||0)||(a.id<b.id?-1:1));
+  if(!l.length)l.push({id:'groceries',name:'Groceries',pos:0,ghost:true});
+  // rows whose list is not there stay in view, on a list of their own: they were added here while the other phone deleted that list
+  if(got.lists===got.items)for(const v of Object.values(items))if(v.list&&!l.some(x=>x.id===v.list))l.push({id:v.list,name:'List without a name',pos:0,ghost:true});
+  return l;
+};
+const curList=()=>{const l=allLists();return l.find(x=>x.id===cur)||l[0]};
+/* A copy kept on the phone can say "no lists" when lists are stored, so the first list is made only once the database
+   itself has said there are none. Rows added before that are saved with the list id 'groceries' all the same. */
+const needList=id=>id==='groceries'&&sureLists&&!Object.keys(lists).length?[{c:'lists',id,set:{name:'Groceries',pos:0,at:Date.now()}}]:[];
+const WAIT='Your lists are still opening. Try again in a moment.';
+const rowsOf=id=>Object.entries(items).filter(([,v])=>v.list===id).map(([i,v])=>({...v,id:i,text:String(v.text??''),pos:+v.pos||0})).sort((a,b)=>a.pos-b.pos||(a.at||0)-(b.at||0)||(a.id<b.id?-1:1));
+const bare=x=>{const{id,...v}=x;return v}; // a row as it is stored
+/* W is the rows of one list in order, where new or moved rows have pos null. Gives each of those a number
+   between its neighbours. Returns extra changes only in the rare case that the gap has run out of
+   numbers and the whole list has to be numbered again. */
+function place(W){
+  const fresh=W.filter(x=>x.pos==null),fix=[];let ok=true;
+  for(let i=0;i<W.length;i++){
+    if(W[i].pos!=null)continue;
+    let j=i;while(j<W.length&&W[j].pos==null)j++;
+    const p=i?W[i-1].pos:null,n=j<W.length?W[j].pos:null,k=j-i;
+    for(let x=0;x<k;x++)W[i+x].pos=p==null?(n==null?x:n-k+x):n==null?p+x+1:p+(n-p)*(x+1)/(k+1);
+    for(let x=Math.max(i,1);x<=j&&x<W.length;x++)if(!(W[x-1].pos<W[x].pos))ok=false;
+    i=j-1;
+  }
+  if(!ok)W.forEach((x,i)=>{if(items[x.id]&&!fresh.includes(x)&&x.pos!==i)fix.push({c:'items',id:x.id,up:{pos:i}});x.pos=i});
+  return fix;
+}
+function suggestions(){
+  const m=new Map,put=s=>{s=String(s||'').trim();const k=s.toLowerCase();if(s&&!m.has(k))m.set(k,s)};
+  for(const r of Object.values(recipes))for(const i of r.ings||[])put(i.n);
+  for(const x of Object.values(items))if(!x.head)put(x.key?x.n:x.text);
+  return [...m.values()].sort((a,b)=>a.localeCompare(b)).slice(0,300);
+}
+function rowHtml(x,isNew){
+  const id=esc(x.id),grip=`<span class="grip" data-grip="${id}" aria-hidden="true">${GRIP}</span>`;
+  // in the store a tap anywhere on the row checks it off, so nothing there opens the edit box
+  const words=t=>mode?(x.head?`<span class="txt">${t}</span>`:`<label class="txt" for="c-${id}">${t}</label>`):`<button class="txt" data-edit="${id}">${t}</button>`;
+  return x.head?`<div class="hd" data-row="${id}">${words(esc(x.text))}${mode?'':`<button class="plus" data-plus="${id}" aria-label="Add under ${esc(x.text)}">+</button>`}${grip}</div>`
+  :`<div class="tick it" data-row="${id}"><input type="checkbox" id="c-${id}" data-item="${id}" aria-label="${esc(x.text)}" ${x.done?'checked':''}>${words(esc(x.text)+(isNew?' <small class="new">New</small>':''))}${grip}</div>`;
+}
+/* change a part of the page only when it is different, so taps and the keyboard focus are not disturbed */
+const put=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
+function putRows(box,list){
+  const old=new Map([...box.children].map(e=>[e.dataset.row,e]));let at=box.firstElementChild;
+  for(const[k,h]of list){
+    let e=old.get(k);old.delete(k);
+    if(!e||e._h!==h){const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;n._h=h;if(e){if(e===at)at=e.nextElementSibling;e.remove()}e=n}
+    const c=e.querySelector('input');if(c)c.checked=c.hasAttribute('checked');
+    if(e===at)at=e.nextElementSibling;else box.insertBefore(e,at);
+  }
+  old.forEach(e=>e.remove());
+}
+/* where each row stands on the screen, and what is below the rows */
+const stand=()=>[...$('#rows').children,$('#shopfoot')].map(e=>{const b=e.getBoundingClientRect();return[e.dataset.row??e.id,b.top,b.bottom]});
+function drawShop(fresh){
+  if(!got.lists||!got.items){main.innerHTML=shopFail?'<h2>The lists could not open</h2><p style="margin:12px 0">Check your connection, then close this page and open it again.</p>':shopSlow?'<p>Your lists cannot be reached yet. Check your connection. They will show here by themselves.</p>':'<p>Opening your lists…</p>';return}
+  let box=$('#shop');
+  if(!box||fresh){main.innerHTML=SHELL;box=$('#shop');$('#additem').value=addText;shownList=''}
+  // a list that is gone is forgotten once the lists and rows are really known: a late row on it must not take the place of the list on the screen
+  const L=curList(),stood=stand();if(cur&&cur!==L.id&&got.lists>1&&got.items>1)mem.set('shop-list',cur=L.id);
+  const R=rowsOf(L.id),buy=R.filter(x=>!x.head&&!x.done),inCart=R.filter(x=>!x.head&&x.done);
+  const a=document.activeElement,m=box.contains(a)&&a.id!=='additem'&&(a.id?{id:a.id}:[...a.attributes].find(x=>x.name.startsWith('data-')&&x.value));
+  box.classList.toggle('mode',!!mode);
+  put($('#picker'),allLists().map(l=>`<button data-lst="${esc(l.id)}" ${l.id===L.id?'aria-current="true"':''}>${esc(l.name)}</button>`).join('')+'<button data-act="newlist">New list</button>');
+  if(shownList!==L.id){ // a newly chosen list is brought into view in the row of lists (the page itself is not scrolled)
+    shownList=L.id;const pk=$('#picker'),b=pk.querySelector('[aria-current]'),x=b.getBoundingClientRect().left-pk.getBoundingClientRect().left;
+    if(x<0||x+b.offsetWidth>pk.clientWidth)pk.scrollLeft+=x-12;
+  }
+  put($('#shophead'),`<div class="row sp" style="margin-top:8px"><div><h2>${esc(L.name)}</h2>${R.some(x=>!x.head)?`<p class="soft" id="count">${buy.length} to buy${inCart.length?`, ${inCart.length} in the cart`:''}</p>`:''}</div><button data-act="mode" aria-pressed="${!!mode}">Shopping mode</button></div>
+  ${mode?`<p class="soft sm" id="modeline" style="margin-top:6px">Checked things drop to the bottom.${wake?' The screen stays on.':''}</p>`:''}`);
+  put($('#sugg'),suggestions().map(s=>`<option value="${esc(s)}">`).join(''));
+  // (the family's own website has a line of its own for this, at the bottom of the screen)
+  put($('#shopold'),shopFail||shopOld&&!window.Family?`<p class="note">This may not be the newest list. Check your connection${shopFail?', then close this page and open it again':''}.</p>`:'');
+  // in shopping mode the ticked rows go to the bottom, and rows added since it was switched on are marked New until they are ticked. So is a row whose
+  // amount grew since, and one that was asked for again: they are new rows
+  // (after the page is opened again there is no memory of which rows were there, so it goes by the time each row was made)
+  if(mode&&oldRows)inCart.forEach(x=>oldRows.add(x.id));
+  const rows=mode?[...R.filter(x=>x.head||!x.done).map(x=>[x.id,rowHtml(x,!x.head&&(oldRows?!oldRows.has(x.id):born(x)>mode))]),...(inCart.length?[['_cart','<p class="soft sm cart" data-row="_cart">In the cart</p>']]:[]),...inCart.map(x=>[x.id,rowHtml(x)])]:R.map(x=>[x.id,rowHtml(x)]);
+  putRows($('#rows'),rows);
+  sayWhere();
+  put($('#shopfoot'),(R.length?`${mode?'<p class="soft sm" id="modehint" style="margin-top:12px">Switch off Shopping mode to add or change things.</p>':''}<div class="row" style="margin-top:18px"><button data-act="delchecked" ${inCart.length?'':'disabled'}>Delete checked</button><button data-act="uncheck" ${inCart.length?'':'disabled'}>Uncheck all</button><button data-act="copylist">Copy the list</button></div>`
+    :`<p style="margin:22px 0 12px">Nothing on this list yet. ${mode?'Switch off Shopping mode to add things.':'Type what you need above.'}</p>${meals().length?'<button class="go" data-act="sendweek">Add this week\'s dinners</button>':''}`)+
+    `<details id="listopts" ${optsOpen?'open':''}><summary id="listopts-s">List options</summary><div class="row"><button data-act="rename">Rename this list</button><button data-act="dellist" ${L.ghost&&!R.length?'disabled':''}>${confirmList===L.id?'Tap again to delete':'Delete this list'}</button></div></details>`);
+  // a tap that was on its way to a row that is not where it stood, or to one below it, does nothing (see shift). The lines above the rows can have grown or shrunk too
+  const now=stand(),i=(now.length>stood.length?now:stood).findIndex((r,i)=>{const a=stood[i],b=now[i];return!a||!b||a[0]!==b[0]||Math.abs(a[1]-b[1])>1||Math.abs(a[2]-b[2])>1});
+  if(i>=0&&!dlg.open)shift(Math.min(stood[i]?.[1]??1/0,now[i]?.[1]??1/0),stood);
+  if(m&&document.activeElement!==a){const e=m.id?document.getElementById(m.id):[...box.querySelectorAll('['+m.name+']')].find(x=>x.getAttribute(m.name)===m.value);e&&e.focus({preventScroll:true})}
+}
+function pickList(id){cur=id;mem.set('shop-list',id);build=null;confirmList='';draw()}
+/* the last row of the section that starts at heading number i */
+const lastIn=(R,i)=>{while(i+1<R.length&&!R[i+1].head)i++;return R[i].id};
+/* the plus on a section: what is typed next goes at its end */
+function addUnder(id){const L=curList(),R=rowsOf(L.id),i=R.findIndex(x=>x.id===id);if(i<0)return;build={list:L.id,after:lastIn(R,i)};draw();$('#additem').focus()}
+/* the add box says where the next thing will go */
+function sayWhere(){
+  const R=build&&build.list===curList().id?rowsOf(build.list):[],i=R.findIndex(x=>x.id===build.after),h=i<0?null:R.slice(0,i+1).reverse().find(x=>x.head);
+  $('#additem').placeholder=h?'Add under '+h.text:'Add an item';
+}
+function addTyped(){
+  const inp=$('#additem'),text=inp.value.trim().slice(0,80);if(!text)return;
+  inp.value=addText='';inp.focus();
+  const L=curList(),R=rowsOf(L.id),same=R.filter(x=>x.text.trim().toLowerCase()===text.toLowerCase());
+  // typing the name of a section that is already there chooses it: what is typed next goes at its end
+  const sec=same.find(x=>x.head);if(sec){build={list:L.id,after:lastIn(R,R.indexOf(sec))};sayWhere()}
+  if(same.some(x=>x.head||!x.done&&got.items>1))return toast('Already on the list.');
+  /* back: it is on the list but checked, or only an old copy says that it is there, so it comes back instead. It gets a row of its own and the checked one goes, because the other phone may
+     have deleted that one without signal. That arrives hours later, and would take away what was typed here. */
+  const back=same.find(x=>!x.done)||same[0],head=!back&&isHeading(text);
+  // building a section: the row added just before this one was a heading, or a row put under a heading this way
+  const after=build&&build.list===L.id&&items[build.after]&&build.after!==back?.id?build.after:null;
+  const W=R.filter(x=>x!==back).map(x=>({...x})),row=back?{...back,id:newId('i'),done:false,pos:null}:{id:newId('i'),list:L.id,text,done:false,head,pos:null,at:Date.now()};
+  W.splice(head?W.length:after?W.findIndex(x=>x.id===after)+1:0,0,row);
+  const ops=[...needList(L.id),...place(W),{c:'items',id:row.id,set:bare(row)},...(back?[{c:'items',id:back.id,del:1}]:[])];
+  build=head||after?{list:L.id,after:row.id}:null;
+  if(back)toast('Back on the list.');
+  // when it did not save, the words go back in the box, unless it is on the list all the same. (That is looked at when nothing is on its way any
+  // more: if it was checked off meanwhile, all of it was sent once more, see whole())
+  change(ops).then(ok=>ok||chain.then(()=>{
+    if(items[row.id])return back&&toast('Back on the list, but the checked one could not be deleted.');
+    const i=$('#additem');if(i&&!i.value)i.value=addText=text;
+  }));
+}
+
+/* the one dialog, used for choosing a dinner, changing a row, naming a list and sending dinners to a list */
+const show=(label,html)=>{dlg.setAttribute('aria-label',label);dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const say=t=>{const e=$('#dlgmsg');if(e)e.textContent=t};
+function openEdit(id){
+  const x=rowsOf(items[id]?.list).find(r=>r.id===id);if(!x)return;
+  show('Change this row',`<h2 tabindex="-1" autofocus>${x.head?'Change this heading':'Change this row'}</h2><form id="editform" data-id="${esc(id)}" data-was="${esc(x.text)}">
+  <label class="f">What it says<input id="edittext" maxlength="80" autocomplete="off" enterkeyhint="done" value="${esc(x.text)}"></label>
+  <label class="tick plain"><input type="checkbox" id="edithead" ${x.head?'checked':''}><span>This is a section heading</span></label>
+  <p id="dlgmsg" class="soft sm" role="status"></p>
+  <div class="row"><button class="go">Save</button><button type="button" data-act="mvup">Move up</button><button type="button" data-act="mvdown">Move down</button><button type="button" data-act="rmrow">Delete</button><button type="button" data-close>Close</button></div></form>`);
+}
+function saveEdit(){
+  const id=$('#editform').dataset.id,x=rowsOf(items[id]?.list).find(r=>r.id===id);
+  if(!x){ // it was deleted, or a new row has taken its place (see doSend): new words go to the add box, so they are not lost
+    const t=$('#edittext').value.trim(),i=$('#additem'),safe=t!==$('#editform').dataset.was.trim()&&i&&!i.value;dlg.close();if(safe)i.value=addText=t;
+    return toast('That row is no longer on the list.'+(safe?' What you typed is in the add box.':''));
+  }
+  // The words change only if the person changed them. If they are still what the box opened with, the row keeps the words it has now:
+  // the other phone may have changed it while this box was open. (So a long recipe row is not cut short just by opening it, either.)
+  const typed=$('#edittext').value.trim(),same=typed===x.text||typed===$('#editform').dataset.was.trim(),text=same?x.text:typed.slice(0,80),head=$('#edithead').checked;
+  if(!text)return say('Type what it should say.');
+  dlg.close();
+  if(text===x.text&&head===!!x.head)return;
+  if(text!==x.text&&'key'in x){ // a changed recipe row becomes a plain row, so amounts are never added to it again
+    const{key,q,u,n,a,spoon,...rest}=bare(x);change([{c:'items',id,set:{...rest,text,head,done:head?false:!!x.done}}]);
+  }else change([{c:'items',id,up:{text,head,...(head?{done:false}:{})}}]);
+}
+/* one place up or down among the rows it is shown with (in shopping mode the ticked rows are a group of their own) */
+function moveRow(dir){
+  const id=$('#editform').dataset.id,W=rowsOf(items[id]?.list).map(x=>({...x})),me=W.find(x=>x.id===id);if(!me)return say('That row is no longer on the list.');
+  const cart=x=>!x.head&&!!x.done,vis=mode?W.filter(x=>cart(x)===cart(me)):W,t=vis[vis.indexOf(me)+dir];
+  if(!t)return say(dir<0?'It is already at the top.':'It is already at the bottom.');
+  W.splice(W.indexOf(me),1);me.pos=null;W.splice(W.indexOf(t)+(dir>0?1:0),0,me);
+  change([...place(W),{c:'items',id,up:{pos:me.pos}}]).then(ok=>{if(!ok&&$('#editform')?.dataset.id===id)say(saveError)}); // the row has gone back, so the box must not go on saying it moved
+  say(dir<0?'Moved up.':'Moved down.');
+}
+function openName(id){ // with no id it makes a new list
+  const L=id&&allLists().find(l=>l.id===id),t=id?'Rename this list':'New list';
+  show(t,`<h2>${t}</h2><form id="listform" data-id="${esc(id)}"><label class="f">Name of the list<input id="listname" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(L?L.name:'')}"></label>
+  <p id="dlgmsg" class="soft sm" role="status"></p><div class="row"><button class="go">Save</button><button type="button" data-close>Close</button></div></form>`);
+}
+function saveName(){
+  const id=$('#listform').dataset.id,name=$('#listname').value.trim().slice(0,40),all=allLists();
+  if(!name)return say('Type a name for the list.');
+  if(!sureLists&&all[0].ghost)return say(WAIT); // not yet known whether lists are stored: naming one now could save over them
+  if(all.some(l=>l.id!==id&&l.name.trim().toLowerCase()===name.toLowerCase()))return say('There is already a list with that name.');
+  dlg.close();
+  if(!id){ // the new list goes last and becomes the one on screen
+    const nid=newId('l'),ops=[...needList('groceries'),{c:'lists',id:nid,set:{name,pos:Math.max(...all.map(l=>+l.pos||0))+1,at:Date.now()}}];
+    cur=nid;mem.set('shop-list',nid);build=null;confirmList='';change(ops);
+  }else if(lists[id])change([{c:'lists',id,up:{name}}]);
+  else if(all.some(l=>l.id===id))change([{c:'lists',id,set:{name,pos:0,at:Date.now()}}]); // the first list, not stored yet
+  else toast('That list is no longer there.');
+}
+
+/* ---------- sending dinners to a list ---------- */
+function openSend(rid,msg){
+  // nothing is sent before the lists and their rows have arrived: amounts are added to the rows already there, and new rows go under the sections already there
+  if(shopFail||!got.lists||!got.items)return toast(shopFail?'The lists could not open. Check your connection, then close this page and open it again.':WAIT);
+  if(msg&&!surePlan)return say('Still checking what is planned. Try again in a moment.');
+  if(!certain())return; // the servings, and which nights were sent already, come from what is planned
+  const r=recipes[rid],night=rid&&meals().find(x=>x.p.recipe===rid);if(rid&&!r)return;
+  // from a recipe page it is that recipe once. If it is planned this week it is that night's dinner, with that night's servings,
+  // and the night is marked as sent like any other, so the Week page does not offer it a second time
+  const was=msg&&send,ms=rid?[night||{d:'',i:0,p:{recipe:rid},r,k:1}]:meals(),to=[was&&$('#sendlist')?.value,sendTo].find(id=>allLists().some(l=>l.id===id))||curList().id;
+  // when the box opens afresh (msg), what the person changed in it stays: the list, a dinner checked or unchecked (while it is still that dinner), and each thing
+  const on=m=>{const o=was&&was.ms.find(x=>x.d===m.d&&x.p.recipe===m.p.recipe);return o&&was.on[m.d]!==!o.p.listed?was.on[m.d]:!m.p.listed};
+  send={rid,ms,group:sendGroup,on:Object.fromEntries(ms.map(m=>[m.d,on(m)])),over:was?.over||{}};
+  show('Add dinners to a shopping list',`<h2 tabindex="-1" autofocus>${rid?esc(r.name):'Add dinners to the shopping list'}</h2><form id="sendform">
+  ${rid?'':`<fieldset><legend>Which dinners</legend>${ms.map(m=>`<label class="tick plain"><input type="checkbox" id="sn-${m.d}" data-night="${m.d}" ${send.on[m.d]?'checked':''}><span>${DAY[m.i]}: ${esc(m.r.name)}${m.p.listed?' <span class="soft">(already added)</span>':''}</span></label>`).join('')}</fieldset>`}
+  <label class="f">Add to<select id="sendlist">${allLists().map(l=>`<option value="${esc(l.id)}" ${l.id===to?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
+  <fieldset><legend>Group by</legend><label class="radio"><input type="radio" name="sendgroup" id="sg-aisle" value="aisle" ${send.group==='aisle'?'checked':''}>Store aisle</label><label class="radio"><input type="radio" name="sendgroup" id="sg-recipe" value="recipe" ${send.group==='recipe'?'checked':''}>Recipe</label></fieldset>
+  <div id="sendings"></div>
+  <div class="dlgbar"><p id="dlgmsg" role="status"></p><div class="row"><button type="button" class="go" id="sendgo" data-act="sendgo"></button><button type="button" data-close>Close</button></div></div></form>`);
+  drawSend();if(msg)say(msg);
+}
+/* the ingredients for the ticked dinners, in groups: one group for each store aisle, or one for each dinner */
+function sendGroups(){
+  const ms=send.ms.filter(m=>send.rid||send.on[m.d]);
+  if(send.group==='recipe')return ms.map(m=>({title:m.r.name,es:gather([m]).map(e=>({...e,id:'r|'+m.d+'|'+e.key}))}));
+  const g=groceries(ms);
+  return AISLES.map(a=>({title:a,a,es:g.filter(e=>e.a===a).map(e=>({...e,id:'a|'+e.key}))})).filter(x=>x.es.length);
+}
+const sendOn=e=>send.over[e.id]??e.a!=='Cupboard staples'; // staples start unticked; a tick the person changed wins
+function drawSend(){
+  $('#sendings').innerHTML=sendGroups().map(g=>`<section class="a" style="margin:0 0 12px"><h3>${esc(g.title)}</h3>${g.a==='Cupboard staples'?'<p class="soft sm" style="padding-top:8px">You may already have these.</p>':''}
+  ${g.es.map(e=>`<label class="tick plain"><input type="checkbox" id="si-${ids(e.id)}" data-ing="${esc(e.id)}" ${sendOn(e)?'checked':''}><span>${esc(rowText(e))}</span></label>`).join('')}</section>`).join('')
+  ||`<p>${send.rid?'This recipe has no ingredients.':'Check a dinner above to see what it needs.'}</p>`;
+  sendCount();
+}
+function sendCount(){const n=sendGroups().reduce((t,g)=>t+g.es.filter(sendOn).length,0),b=$('#sendgo');b.textContent='Add '+things(n);b.disabled=!n}
+function doSend(){
+  // the other phone may have sent the same dinners while this box was open: show the box afresh instead of adding them twice
+  if(send.ms.some(m=>send.on[m.d]&&!m.p.listed&&plan[m.d]&&plan[m.d].listed))return openSend(send.rid,send.rid?'This dinner was added from the other phone a moment ago. Add it again only if you need more.':'Some of these dinners were added from the other phone a moment ago. Look at what is still checked, then add.');
+  // it may also have changed a dinner that is checked here, or its servings
+  if(send.ms.some(m=>m.d&&send.on[m.d]&&(plan[m.d]?.recipe!==m.p.recipe||plan[m.d].serves!==m.p.serves)))return openSend(send.rid,'A dinner was changed on the other phone a moment ago. Look at what is checked, then add.');
+  const target=$('#sendlist').value,L=allLists().find(l=>l.id===target);if(!L)return say('That list is no longer there. Choose another one.');
+  const W=rowsOf(target).map(x=>({...x})),made=[],grew=[],now=Date.now(),s=send;let n=0;
+  const mk=(text,head,e)=>{const x={id:newId('i'),list:target,text,done:false,head,pos:null,at:now,...(e?{key:e.key,q:e.raw,u:e.u,n:e.n,a:e.a,spoon:e.spoon}:{})};made.push(x);return x};
+  for(const g of sendGroups()){
+    const es=g.es.filter(sendOn);if(!es.length)continue;n+=es.length;
+    if(s.group==='recipe'){W.push(mk(g.title.toUpperCase(),true));es.forEach(e=>W.push(mk(rowText(e),false,e)));continue}
+    for(const e of es){
+      const i=W.findIndex(x=>!x.head&&!x.done&&x.key===e.key),old=W[i];
+      if(old){
+        // already on the list and not checked: a new row with both amounts takes its place (the true amount is kept; only the words are rounded).
+        // Not the old row itself, because the other phone may have deleted that one without signal. That arrives hours later, and would take
+        // both amounts away
+        const q=(+old.q||0)+e.raw,spoon=!!old.spoon&&e.spoon;
+        W[i]={...old,id:newId('i'),q,text:rowText(wording({n:old.n||e.n,u:e.u,q,spoon})),spoon};
+        grew.push({id:old.id,was:items[old.id],row:W[i]});
+        continue;
+      }
+      // otherwise it goes at the end of the section named after its aisle, which is made if it is missing
+      let h=W.findIndex(x=>x.head&&x.text.trim().toUpperCase()===g.a.toUpperCase());
+      if(h<0)h=W.push(mk(g.a.toUpperCase(),true))-1;
+      let j=h+1;while(j<W.length&&!W[j].head)j++;
+      W.splice(j,0,mk(rowText(e),false,e));
+    }
+  }
+  if(!n)return;
+  const nights=s.ms.filter(m=>s.on[m.d]&&plan[m.d]&&plan[m.d].recipe===m.p.recipe&&!plan[m.d].listed).map(m=>m.d);
+  const ops=[...needList(target),...place(W),...grew.flatMap(g=>[{c:'items',id:g.row.id,set:bare(g.row)},{c:'items',id:g.id,del:1}]),
+    ...made.map(x=>({c:'items',id:x.id,set:bare(x)})),...nights.map(d=>({c:'plan',id:d,up:{listed:plan[d].recipe}}))];
+  sendTo=target;mem.set('shop-to',target);dlg.close();
+  // Undo takes off what this send put on. Where a new row took the place of an old one, the old one comes back as it was (in the place where the
+  // new one is now) and then the new one goes, but only if that is still as this send left it. So a change made since (here or on the other
+  // phone) is not wiped out, and Undo can safely be tapped a second time.
+  const asLeft=g=>{const c=items[g.row.id];return !!c&&c.text===g.row.text&&+c.q===g.row.q&&!c.done&&!c.head};
+  const back=()=>change([
+    ...made.filter(x=>items[x.id]).map(x=>({c:'items',id:x.id,del:1})),
+    ...grew.filter(asLeft).flatMap(g=>[...(items[g.id]?[]:[{c:'items',id:g.id,set:{...g.was,pos:items[g.row.id].pos}}]),{c:'items',id:g.row.id,del:1}]),
+    ...nights.map(d=>({c:'plan',id:d,unlist:1}))]);
+  toast('Adding '+things(n)+'. Keep this page open.',null,60000); // one save for each row, so on a slow connection this takes a while
+  change(ops).then(ok=>{
+    if(ok)return toast(`Added ${things(n)} to ${L.name}.`,back);
+    // the saves stopped part way. What was saved stays on the list, so say so and offer to take it off: trying again on top of it would count it twice
+    if(made.some(x=>items[x.id])||grew.some(g=>items[g.row.id])||nights.some(d=>plan[d]?.listed))toast('Only part of that was added. Tap Undo to take it off, then try again.',back,60000);
+  });
+}
+
+/* ---------- shopping mode, and the buttons of the Shopping page ---------- */
+function askWake(){ // ask the browser to keep the screen on; only said on the page if the browser really agrees
+  try{navigator.wakeLock.request('screen').then(s=>{
+    if(!mode||wake){s.release().catch(()=>{});return}
+    wake=s;s.addEventListener('release',()=>{if(wake===s){wake=null;draw()}});draw();
+  },()=>{})}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(mode&&!wake&&document.visibilityState==='visible')askWake()});
+const acts={
+  mode(){
+    mode=mode?0:Date.now();mem.set('shop-mode',mode?String(mode):'');build=null;oldRows=mode?new Set(Object.keys(items)):null;
+    if(mode)askWake();else if(wake){const w=wake;wake=null;try{w.release().catch(()=>{})}catch{}}
+    draw();
+  },
+  newlist(){openName('')},
+  rename(){openName(curList().id)},
+  dellist(){
+    const L=curList();
+    if(confirmList!==L.id){confirmList=L.id;draw();clearTimeout(listTimer);listTimer=setTimeout(()=>{if(confirmList){confirmList='';draw()}},5000);return}
+    confirmList='';const rows=rowsOf(L.id),stored=lists[L.id];build=null;
+    // the rows go first, so a list is never left behind with nothing to show it
+    change([...rows.map(x=>({c:'items',id:x.id,del:1})),...(stored?[{c:'lists',id:L.id,del:1}]:[])]).then(ok=>ok&&toast('Deleted the list '+L.name+'.',()=>{
+      const p=change([...(stored?[{c:'lists',id:L.id,set:stored}]:[]),...rows.map(x=>({c:'items',id:x.id,set:bare(x)}))]);pickList(L.id);return p}));
+  },
+  delchecked(){
+    const rows=rowsOf(curList().id).filter(x=>!x.head&&x.done);
+    change(rows.map(x=>({c:'items',id:x.id,del:1}))).then(ok=>ok&&rows.length&&toast('Deleted '+things(rows.length)+'.',()=>change(rows.map(x=>({c:'items',id:x.id,set:bare(x)})))));
+  },
+  uncheck(){
+    const rows=rowsOf(curList().id).filter(x=>!x.head&&x.done);
+    change(rows.map(x=>({c:'items',id:x.id,up:{done:false}}))).then(ok=>ok&&rows.length&&toast('Unchecked '+things(rows.length)+'.',()=>change(rows.filter(x=>items[x.id]).map(x=>({c:'items',id:x.id,up:{done:true}})))));
+  },
+  copylist(){ // what is left to buy, each heading above its things
+    const out=[];let h=null;
+    for(const x of rowsOf(curList().id)){if(x.head)h=x;else if(!x.done){if(h){if(out.length)out.push('');out.push(h.text);h=null}out.push('- '+x.text)}}
+    if(!out.length)return toast('There is nothing left to buy.');
+    try{navigator.clipboard.writeText(out.join('\n')).then(()=>toast('Copied what is left to buy.'),()=>toast('Your browser did not allow copying.'))}catch{toast('Your browser did not allow copying.')}
+  },
+  sendweek(){openSend('')},
+  sendrecipe(b){openSend(b.dataset.id)},
+  sendgo(){doSend()},
+  mvup(){moveRow(-1)},
+  mvdown(){moveRow(1)},
+  rmrow(){
+    const id=$('#editform').dataset.id,x=rowsOf(items[id]?.list).find(r=>r.id===id);dlg.close();if(!x)return;
+    change([{c:'items',id,del:1}]).then(ok=>ok&&toast('Deleted '+x.text+'.',()=>change([{c:'items',id,set:bare(x)}])));
+  }
+};
+
+/* ---------- dragging a row by its handle ---------- */
+function dragMove(){
+  const d=drag,dy=d.y+scrollY-d.y0,c=d.tops[d.from]+d.hs[d.from]/2+dy;
+  d.el.style.transform=`translateY(${dy}px)`;
+  // its new place is after every other row whose middle it has passed; the rows in between step aside
+  let to=0;d.els.forEach((e,i)=>{if(i!==d.from&&d.tops[i]+d.hs[i]/2<c)to++});d.to=to;
+  d.els.forEach((e,i)=>{if(i===d.from)return;const k=i<d.from?i:i-1;e.style.transform=i<d.from&&k>=to?`translateY(${d.size}px)`:i>d.from&&k<to?`translateY(${-d.size}px)`:''});
+}
+function dragEnd(keep){
+  const d=drag;if(!d)return;drag=null;cancelAnimationFrame(d.raf);
+  $('#rows')?.classList.remove('drag');d.el.classList.remove('dragging');d.els.forEach(e=>e.style.transform='');
+  const W=rowsOf(items[d.id]?.list).map(x=>({...x})),me=W.find(x=>x.id===d.id);
+  if(!keep||d.to===d.from||!me)return draw(); // the redraw that was held back while dragging
+  // find its new neighbours among the rows as they are now (one may have come or gone during the drag)
+  const order=d.els.map(e=>e.dataset.row).filter(id=>id!==d.id);order.splice(d.to,0,d.id);
+  W.splice(W.indexOf(me),1);me.pos=null;
+  let i=-1;for(let j=d.to-1;j>=0&&i<0;j--)i=W.findIndex(x=>x.id===order[j]);
+  if(i>=0)i++;else{for(let j=d.to+1;j<order.length&&i<0;j++)i=W.findIndex(x=>x.id===order[j]);if(i<0)i=0}
+  W.splice(i,0,me);change([...place(W),{c:'items',id:d.id,up:{pos:me.pos}}]);
+}
+document.addEventListener('pointerdown',ev=>{
+  if(ev.target.closest?.('#addgo'))return ev.preventDefault(); // tapping Add must not take the keyboard away from the add box
+  if(drag){if(!ev.isPrimary)return;dragEnd(false)} // a second finger is ignored; a new first touch means the old drag never got its end
+  const g=ev.target.closest?.('.grip'),el=g?.closest('[data-row]'),box=$('#rows');if(!el||!box||ev.button>0)return;
+  ev.preventDefault();try{g.setPointerCapture(ev.pointerId)}catch{}
+  const els=[...box.children].filter(e=>e.dataset.row!=='_cart'),from=els.indexOf(el),tops=els.map(e=>e.offsetTop),hs=els.map(e=>e.offsetHeight);
+  // how far the other rows step aside: the room this row takes up, with its gap
+  const size=from<els.length-1?tops[from+1]-tops[from]:from?tops[from]+hs[from]-tops[from-1]-hs[from-1]:hs[from];
+  drag={id:el.dataset.row,el,els,from,to:from,tops,hs,size,pid:ev.pointerId,y:ev.clientY,y0:ev.clientY+scrollY,y1:ev.clientY,far:false};
+  build=null;box.classList.add('drag');el.classList.add('dragging');
+  // near an edge the page scrolls along, but only once the finger has moved toward that edge, and never past the end of the page
+  // (the end is measured now, because the lifted row makes the page longer as it is carried down)
+  const end=document.documentElement.scrollHeight-innerHeight;
+  const tick=()=>{if(!drag)return;if(drag.far&&drag.y<96&&drag.y<drag.y1)scrollBy(0,-10);else if(drag.far&&drag.y>innerHeight-64&&drag.y>drag.y1&&scrollY<end)scrollBy(0,Math.min(10,end-scrollY));dragMove();drag.raf=requestAnimationFrame(tick)};
+  drag.raf=requestAnimationFrame(tick);
+});
+document.addEventListener('pointermove',ev=>{if(drag&&ev.pointerId===drag.pid){drag.y=ev.clientY;if(Math.abs(drag.y-drag.y1)>8)drag.far=true;dragMove()}});
+document.addEventListener('pointerup',ev=>{if(drag&&ev.pointerId===drag.pid)dragEnd(true)});
+document.addEventListener('pointercancel',ev=>{if(drag&&ev.pointerId===drag.pid)dragEnd(false)});
+document.addEventListener('lostpointercapture',ev=>{if(drag&&ev.pointerId===drag.pid)dragEnd(false)}); // only reached if the finger was lost without an end
+document.addEventListener('toggle',ev=>{if(ev.target.id==='listopts')optsOpen=ev.target.open},true);
+
+/* ---------- drawing ---------- */
+let shown='';
+function draw(force){
+  if(drag)return; // a row is being dragged: dragEnd() draws when it is let go
+  const h0=location.hash.slice(1)||'week',h=h0==='groceries'?'shopping':h0,isForm=h==='new'||h.startsWith('edit-'); // old links to #groceries still work
+  document.querySelectorAll('nav a').forEach(a=>{const t=a.hash.slice(1);(t===h||t==='recipes'&&(h.startsWith('r-')||isForm))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  document.body.classList.toggle('instore',h==='shopping'&&!!mode); // in the store the picture at the top makes room for the list
+  // (the shopping list needs no recipes, so in the store it does not wait for them)
+  if(ready<1&&!(h==='shopping'&&got.lists&&got.items)){main.innerHTML=ready<0?'<h2>The planner could not open</h2><p style="margin:12px 0">Check your connection, then close this page and open it again. If that does not help, open your family link again.</p>':'<p>Opening your planner…</p>';return}
+  if(isForm&&shown===h&&!force)return; // never redraw under someone's typing
+  if(h==='shopping'){drawShop(shown!==h);if(shown&&shown!==h)scrollTo(0,0);shown=h;return}
+  const a=document.activeElement,id=a?.id,sel=id&&a.selectionStart,
+    mark=a&&a!==document.body&&main.contains(a)&&[...a.attributes].find(x=>x.name.startsWith('data-')&&x.value);
+  main.innerHTML=isForm?pages.form(h==='new'?'':h.slice(5)):h.startsWith('r-')?pages.recipe(h.slice(2)):(Object.hasOwn(pages,h)?pages[h]:pages.week)();lockForm();
+  if(shown===h){const e=id?document.getElementById(id):mark&&[...main.querySelectorAll('['+mark.name+']')].find(x=>x.getAttribute(mark.name)===mark.value&&x.dataset.n===a.dataset.n);if(e){e.focus({preventScroll:true});if(sel!=null&&/text|search/.test(e.type))e.setSelectionRange(sel,sel)}}
+  else if(shown)scrollTo(0,0);
+  shown=h;
+}
+function openPick(d){
+  query='';dlg.dataset.d=d;dlg.setAttribute('aria-label','Choose a dinner');
+  dlg.innerHTML=`<div class="row sp"><h2>${DAY[at(d).getDay()]}</h2><button data-close>Close</button></div><div class="row" style="margin-top:12px"><button data-choose="_left">Leftovers</button><button data-choose="_out">Eating out</button>${plan[d]?'<button data-choose="">Leave it empty</button>':''}</div><input id="pfind" type="search" aria-label="Search recipes" placeholder="Search by name or ingredient" style="margin-top:12px"><div class="list" id="pfound">${cards(1)}</div>`;
+  dlg.showModal();
+}
+/* What the database itself says now; nothing if it cannot be reached. An old copy kept on the phone does not count. On Claude a read can give
+   one first, with the newest right behind it, so there it listens a few seconds more. (The family's own website has waited already) */
+async function ask(q){
+  let s;try{s=await q.get()}catch{return}
+  if(!s.metadata?.fromCache)return s;
+  if(!window.Family)return new Promise(yes=>{let stop=()=>{};const end=s=>{clearTimeout(t);stop();yes(s)},t=setTimeout(end,6000);stop=q.onSnapshot(s=>{if(!s.metadata?.fromCache)end(s)},()=>end())});
+}
+async function fillWith(get,msg){
+  const put=dates().filter(d=>!plan[d]).map(d=>[d,get(d),'']).filter(x=>x[1]);
+  if(!put.length)return toast(msg.none);
+  if(await setPlan(put))toast(msg.done,()=>setPlan(put.map(([d,v])=>[d,null,v.recipe])));
+}
+/* When rows move, or a box or another page comes up, a tap within 0.4 seconds was meant for what stood there before, or is the second half of a double tap:
+   it does nothing. What stands above the first row that moved can be tapped at once. (detail is 0 when a click comes from the keyboard)
+   While the other phone adds a week of dinners, rows move all the time. So when only rows moved, the tabs and the message bar are not held back, and neither is
+   a row that stood under the finger all that time (there): that one was meant. The same for the buttons below the rows, if they never moved. Within half a
+   second of the last tap it may be a double tap, so then that does not count. (A tap on the words of a row brings a second click at once, on its box: that one
+   goes with it. It has the same time.) What counts is when the finger tapped, not when a busy phone gets round to it. And the rest of a double or triple tap
+   whose beginning was held back is held back too, for up to 0.7 seconds
+   When the message bar with Undo goes away by itself, only the strip where it was is held back (top to end): a finger may be on its way to Undo.
+   rows says where every row stood before the move. Two moves in one blink are one: nobody has seen what was between them, and it is measured before the
+   browser has put a list that is scrolled down back in its place */
+let moves=[],tapped=-1e3,did,held=[-1e3];
+const shift=(top=0,rows,end=1/0)=>{const at=performance.now();moves=moves.filter(m=>at-m.at<3e3);const m=moves[moves.length-1];if(rows&&m&&m.rows&&at-m.from<20){m.at=at;m.top=Math.min(m.top,top)}else moves.push({from:at,at,top,rows,end})};
+document.addEventListener('click',ev=>{
+  if(!ev.detail)return;const t=performance.now(),now=ev.timeStamp>t-5e3?Math.min(ev.timeStamp,t):t,e=ev.target.closest('[data-row],#shopfoot');
+  const again=e&&now-held[0]<300&&Math.abs(ev.clientY-held[1])<20,L=moves.filter(m=>m.at>now-(again?700:400));
+  const there=now-tapped<50&&e===did||e&&now-tapped>500&&L.every(m=>!m.rows||m.rows.some(([id,y,end])=>id===(e.dataset.row??e.id)&&(e.id?Math.abs(e.getBoundingClientRect().top-y)<2:ev.clientY>=y&&ev.clientY<end)));
+  if(!L.some(m=>ev.clientY>=m.top&&ev.clientY<=m.end&&!(m.rows&&(there||ev.target.closest('nav,#toast')))))return void(tapped=now,did=e);
+  held=[now,ev.clientY];ev.preventDefault();ev.stopImmediatePropagation();
+},true);
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;const D=b.dataset;
+  if(!D.serve&&!D.go&&!/^mv/.test(D.act))shift(); // (servings, weeks, Move up and Move down are tapped quickly on purpose, and stay where they are)
+  if(b.id==='undo'){
+    toastEl.hidden=true;const f=undo;undo=null;const r=f&&f();
+    // an Undo that could not be saved stays on offer, so it can be tapped again when the connection is back (every Undo is safe to run twice)
+    if(r&&r.then)r.then(ok=>{if(ok===false)toast(/connection/.test(saveError)?'That did not save. Check your connection, then tap Undo again.':saveError,f,60000)});
+    return}
+  if('go'in D){+D.go?go(+D.go):(week=weekOf(today()),watchWeek(),draw())}
+  else if(D.pick){if(mayChange())openPick(D.pick)}
+  else if('close'in D)dlg.close();
+  else if('choose'in D){const d=dlg.dataset.d,p=plan[d];dlg.close();setPlan([[d,D.choose?{recipe:D.choose,serves:recipes[D.choose]?.serves||0,listed:p?.listed&&p.recipe===D.choose}:null]])} // the "sent to a list" mark stays only if the recipe is the same
+  else if(D.serve){
+    if(!mayChange())return;const p=plan[D.serve],r=recipes[p.recipe],serves=Math.min(30,Math.max(1,(p.serves||r.serves)+ +D.n));
+    change([{c:'plan',id:D.serve,up:{serves}}]); // only the servings, because the dinner itself may have been changed on the other phone
+  }
+  else if('fill'in D){
+    if(!certain())return;
+    // things that do not keep go early in the week; things that keep or freeze go later
+    const used=new Set(Object.values(plan).map(p=>p.recipe)),pool=Object.keys(recipes).filter(x=>!used.has(x)).sort(()=>Math.random()-.5);
+    const free=dates().filter(d=>!plan[d]),chosen=pool.slice(0,free.length).sort((x,y)=>(recipes[x].hold+(recipes[x].freeze?5:0))-(recipes[y].hold+(recipes[y].freeze?5:0)));
+    const map=Object.fromEntries(free.map((d,i)=>[d,chosen[i]]));
+    fillWith(d=>map[d]&&{recipe:map[d],serves:recipes[map[d]].serves},{done:'Filled the empty nights.',none:'There are no unused recipes left to add.'});
+  }
+  else if('copy'in D){
+    if(!db)return save();if(!certain())return;const w=week,wait='Looking up last week…';toast(wait,null,8000);const s=await ask(db.collection('plan').where('week','==',add(w,-7)));if(!s)return toast('Could not read last week. Try again.');
+    if(w!==week){if(toastEl.textContent===wait)toastEl.hidden=true;return}if(!certain())return;const old={};s.docs.forEach(x=>{const{listed,...v}=x.data();old[add(x.id,7)]=v});fillWith(d=>old[d],{done:'Copied last week into the empty nights.',none:'Last week has nothing to copy.'});
+  }
+  else if('clear'in D){if(!certain())return;const old=Object.entries(plan);if(await setPlan(old.map(([d])=>[d,null])))toast('Cleared the week.',()=>setPlan(old.map(([d,v])=>[d,v,''])))}
+  else if(D.del){if(confirmDel!==D.del){confirmDel=D.del;draw();setTimeout(()=>{if(confirmDel){confirmDel='';draw()}},5000)}else{confirmDel='';const id=D.del,r=recipes[id];if(await save(()=>db.doc('recipes/'+id).delete())){if(location.hash==='#r-'+id)location.hash='recipes';toast('Deleted '+r.name+'.',()=>save(()=>db.doc('recipes/'+id).set(r)))}}}
+  else if('cancel'in D){const to=edit.key==='draft-new'?'recipes':'r-'+edit.id;drop();location.hash=to}
+  else if(D.act)acts[D.act]?.(b);
+  else if(D.lst)pickList(D.lst);
+  else if(D.edit)openEdit(D.edit);
+  else if(D.plus)addUnder(D.plus);
+});
+document.addEventListener('change',ev=>{
+  const t=ev.target,D=t.dataset;
+  if(D.key)setCheck(D.key,t.checked);
+  else if(D.item){build=null;items[D.item]?change([{c:'items',id:D.item,up:{done:t.checked}}]):draw()}
+  else if(D.night){send.on[D.night]=t.checked;drawSend()}
+  else if(D.ing){send.over[D.ing]=t.checked;sendCount()}
+  else if(t.name==='sendgroup'){send.group=sendGroup=t.value;mem.set('shop-group',t.value);drawSend()}
+  else if(D.aisle){edit.aisle[D.aisle]=t.value;if(edit.typed)edit.typed.aisle=1;keep()}
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id==='find'){query=t.value;$('#found').innerHTML=cards()}
+  else if(t.id==='additem')addText=t.value;
+  else if(t.id==='pfind'){query=t.value;$('#pfound').innerHTML=cards(1)}
+  else if(t.dataset.e){edit[t.dataset.e]=t.value;if(edit.typed)edit.typed[t.dataset.e]=1;keep();if(t.dataset.e==='ings')$('#parsed').innerHTML=parsed()}
+});
+dlg.addEventListener('close',()=>{query='';newDay()});
+document.addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const f=ev.target.id;
+  if(f==='addform')addTyped();else if(f==='editform')saveEdit();else if(f==='listform')saveName();
+  if(ev.target.id==='rform'){
+    const L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean),e=edit,h=location.hash,a=document.activeElement;
+    if(saving.has(e.id))return; // a second tap while it is being saved
+    if(!e.name.trim())return toast('Give the recipe a name.');
+    if(e.key==='draft-new'){
+      if(!e.sent&&recipes[e.id])e.id=newId('u'); // the same draft was saved in another tab: this one must not take its place
+      e.sent=asSent(e);keep();
+    }
+    const id=e.id;catchUp();
+    const r={name:e.name.trim(),serves:+e.serves||4,mins:+e.mins||0,hold:+e.hold||0,freeze:e.freeze.trim(),kid:e.kid.trim(),ings:parse(),prep:L(e.prep),cook:L(e.cook)};
+    saving.add(id);lockForm();const ok=await save(()=>db.doc('recipes/'+id).set(r));saving.delete(id);
+    const mine=edit?.key===e.key&&edit.id===id,here=ok&&mine&&location.hash===h; // someone who went on to another page, or to another recipe's form, is left there
+    if(!here)lockForm();
+    if(!ok){if(a.isConnected)a.focus({preventScroll:true});return}
+    recipes[id]=r;if(mine)drop();else if(edit?.key!==e.key)mem.set(e.key,'');
+    if(here)location.hash='r-'+id;toast('Saved '+r.name+'.');
+  }
+});
+addEventListener('hashchange',()=>{shift();dragEnd(false);confirmDel='';confirmList='';build=null;query='';draw(1)});
+/* The page is looked at again on another day, or stays open past midnight: Today moves along, and so does the week if it was this week that stood there.
+   (A box that is open is about the day it was opened on, so that waits until it is closed) */
+let drawnDay=today();
+const newDay=()=>{
+  const t=today(),old=weekOf(drawnDay);if(t===drawnDay||document.visibilityState!=='visible'||dlg.open||drag)return;
+  drawnDay=t;if(week===old&&old!==weekOf(t)){week=weekOf(t);watchWeek()}draw();
+};
+document.addEventListener('visibilitychange',newDay);addEventListener('pageshow',newDay);addEventListener('focus',newDay);setInterval(newDay,60000);
+addEventListener('claude:export',()=>{});
+/* a new version of the page keeps the week you were looking at, the list you had chosen and anything typed in the add box; typed recipes are kept as drafts */
+window.claude?.hot?.snapshot?.(()=>({week,list:cur,typed:addText}));
+const start=async d=>{
+  if(d?.week)week=d.week;if(d?.list)cur=String(d.list);if(d?.typed)addText=String(d.typed);draw();
+  const slow=setTimeout(fail,12000);
+  try{db=await window.claude?.use('db')}catch{}
+  if(!db){clearTimeout(slow);return fail()}
+  db.collection('recipes').onSnapshot(s=>{if(ready<1&&unproven(s))return;clearTimeout(slow);got.recipes=s.metadata?.fromCache?1:2;recipes=Object.create(null);s.docs.forEach(x=>recipes[x.id]=x.data());ready=1;draw();if(dlg.open&&$('#pfound'))$('#pfound').innerHTML=cards(1)},fail);
+  // the shopping lists and their rows: one subscription each, for as long as the page is open
+  const onShop=()=>shown==='shopping'||/^#(shopping|groceries)$/.test(location.hash);
+  const shop=c=>db.collection(c).onSnapshot(s=>{
+    if(!got[c]&&unproven(s))return;
+    srv[c]={};s.docs.forEach(x=>srv[c][x.id]=x.data());got[c]=s.metadata?.fromCache?1:2;if(c==='lists')sureLists=got.lists>1;
+    if(got.lists>1&&got.items>1){clearTimeout(oldTimer);oldTimer=0;shopOld=false}
+    else if(got.lists&&got.items)oldTimer||=setTimeout(()=>{shopOld=true;if(onShop())draw()},10000);
+    rebuild();if(onShop())draw();
+  },()=>{shopFail=true;draw()});
+  shop('lists');shop('items');
+  // if the lists have not arrived after 10 seconds the page says so. It keeps listening, and shows them when they come.
+  setTimeout(()=>{if(!got.lists||!got.items){shopSlow=true;if(onShop())draw()}},10000);
+  watchWeek();if(mode)askWake();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

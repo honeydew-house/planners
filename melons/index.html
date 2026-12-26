@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-QLIRfXzJwKshG9G2teFVvlqdPZjDAjS7mD/v3AwprOY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Honeydew list</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planners">
+<meta name="theme-color" content="#0b1b52">
+<link rel="icon" href="../icon-192.png?v=86ac004d">
+<link rel="apple-touch-icon" href="../icon-180.png?v=69a7153b">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=db5d3d3c">
+<style>
+main{max-width:760px}h1{max-width:max(46vw,160px)}
+#add{display:grid;grid-template-columns:1fr auto;gap:10px}
+#count{margin:18px 0 4px}
+#lost{position:sticky;top:8px;z-index:3;margin-bottom:14px;box-shadow:0 -4px 0 12px var(--bg)} /* also seen by someone who is far down the list */
+.todo{display:flex;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);min-height:66px}
+.melon{flex:none;position:relative;width:54px;height:54px;min-height:54px;padding:0;border:0;background:none;border-radius:50%}
+.melon i{display:block;width:54px;height:54px;background:url(melons.webp?v=01469ae1) calc(var(--m)*-54px) 0/324px 54px no-repeat;transition:transform .15s}
+.melon::after{content:"";position:absolute;right:-3px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:2px solid var(--soft)}
+.melon[aria-pressed=true]::after{content:"\2713";background:#2c6b3c;border-color:#2c6b3c;color:#fff;font:600 14px/18px Fredoka,sans-serif;text-align:center}
+#list [aria-pressed=true] i{animation:cut .45s}.gone .melon i{opacity:.75}
+@keyframes cut{35%{transform:scale(1.35) rotate(-16deg)}70%{transform:scale(.92) rotate(7deg)}}
+@media(hover:hover){.melon:hover i{transform:rotate(-8deg) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.melon i{animation:none!important;transition:none;transform:none!important}}
+.txt{flex:1;border:0;background:none;padding:8px 0;justify-content:flex-start;text-align:left;font-weight:500;font-size:17px;border-radius:8px}
+.gone .txt{text-decoration:line-through;color:var(--soft);font-weight:400}
+.todo small{flex:none;color:var(--soft)}
+#rest{text-align:center;padding:34px 0}#rest i{display:block;width:110px;height:110px;margin:0 auto 12px;background:url(melons.webp?v=01469ae1) -110px 0/660px 110px no-repeat;clip-path:circle(45%)}
+@media(max-width:450px){#editform .row{max-width:300px}} /* on a phone the buttons stand two and two, not three and Close alone */
+</style>
+<style>#allp{display:flex;align-items:center;min-height:44px;padding:0 16px;background:#0b1b52;color:#fff3d6;font:500 15px/1.3 Fredoka,system-ui,sans-serif;text-decoration:none}#allp:focus-visible{outline:3px solid #4b8fe0;outline-offset:-3px}.instore #allp{display:none}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}</style>
+</head>
+<body>
+<a id="allp" href="../">‹ All planners</a>
+<header><i></i><i></i><h1>Honeydew list</h1></header>
+<main id="main">
+<p id="lost" class="note" hidden>This page has lost touch with your list. Close it and open it again to see the latest.</p>
+<form id="add"><input id="what" aria-label="Add something to do" placeholder="Honey, do…" maxlength="140" autocomplete="off" enterkeyhint="done"><button class="go">Add</button></form>
+<p id="more" class="soft sm" role="status" style="margin-top:8px" hidden></p>
+<p id="count" class="soft" role="status"></p>
+<div id="list"><p>Opening your list…</p></div>
+<details id="old" hidden><summary id="olds"></summary><div id="oldlist"></div></details>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="../family-db.js?v=930913d6"></script>
+<script src="app.js?v=7d8789c3"></script>
+<script>
+{
+const {$,esc,day,nice,newId,memory,toast,shift,show,close,paint,store,words}=App;
+const S=store(['todo'],draw),mem=memory('honeydew');
+/* Jobs checked off a moment ago stay where they are until nobody has touched the page or typed for three seconds, so nothing moves
+   under a finger. Reading the next line takes a second or two. */
+const ripe=new Set;let timer=0,order=null,tapped='';
+for(const ev of['pointerdown','click','input','wheel'])addEventListener(ev,()=>{clearTimeout(timer);timer=setTimeout(()=>{ripe.clear();draw()},3000)});
+const plain=t=>t.trim().toLowerCase().replace(/\s+/g,' ');
+const rows=()=>Object.entries(S.all('todo')).map(([id,v])=>({...v,id,text:String(v.text??'')})).sort((a,b)=>(+b.pos||0)-(+a.pos||0)||(a.id<b.id?1:-1));
+const bare=({id,...v})=>v;
+/* every job has a whole melon, and checking it off cuts the melon open. Mostly honeydews; a job keeps the kind it was given.
+   In melons.webp a whole one and the same kind cut open lie side by side: honeydew 0 and 1, cantaloupe 2 and 3, watermelon 4 and 5 */
+const kind=id=>[0,0,2,0,4][[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7)%5];
+const row=x=>`<div class="todo${x.done?' gone':''}" id="t-${esc(x.id)}"><button class="melon" data-melon="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="Done: ${esc(x.text)}"><i style="--m:${kind(x.id)+(x.done?1:0)}"></i></button><button class="txt" data-edit="${esc(x.id)}">${esc(x.text)}</button>${x.done&&!ripe.has(x.id)&&x.doneOn?`<small>${esc(nice(x.doneOn))}</small>`:''}</div>`;
+function draw(){
+  $('#lost').hidden=!S.lost;
+  const ready=S.state==='ready',all=rows(),open=all.filter(x=>!x.done||ripe.has(x.id)),old=all.filter(x=>x.done&&!ripe.has(x.id)).sort((a,b)=>(+b.doneAt||0)-(+a.doneAt||0)),left=open.filter(x=>!x.done).length;
+  const now=S.lost+[...open,...old].map(x=>x.id).join();if(order!==null&&now!==order)shift();order=ready?now:null; // the rows have moved: a tap that was already on its way must not land on the wrong one
+  paint($('#count'),!ready||!open.length?'':left?left+(left===1?' thing to do':' things to do'):'All done.');
+  // something added before the list has come stands under the message, so nobody takes it for the whole list
+  paint($('#list'),(ready?'':S.state==='opening'?'<p>Opening your list…</p>':`<h2>The list could not open</h2><p style="margin-top:12px">${esc(words.shut)}</p>`)+
+    (open.length?open.map(row).join('')+'<p class="soft sm" style="margin-top:14px">Tap the melon when a job is done. Tap the words to change, move or delete it.</p>':ready?'<div id="rest"><i></i><p>Nothing to do. Put your feet up.</p></div>':''));
+  $('#old').hidden=!old.length;paint($('#olds'),'Done ('+old.length+')');
+  paint($('#oldlist'),old.slice(0,60).map(row).join('')+(old.length>60?`<p class="soft" style="padding-top:10px">And ${old.length-60} more from before.</p>`:'')+'<button id="clear" style="margin-top:16px">Clear the done ones</button>');
+}
+const top=()=>Math.max(Date.now(),...rows().map(x=>(+x.pos||0)+1)); // the top of the list, also when the two phones' clocks differ
+function add(text){
+  const twins=rows().filter(x=>plain(x.text)===plain(text)),same=twins.find(x=>!x.done)||twins[0];
+  if(same&&!same.done){toast('Already on the list.');return Promise.resolve(true)}
+  // as a new row: the other phone may clear the finished one without signal, and that arrives later
+  if(same){toast('Back on the list.');return S.change([{c:'todo',id:newId('t'),set:{...bare(same),done:false,pos:top()}},{c:'todo',id:same.id,del:true}])}
+  return S.change([{c:'todo',id:newId('t'),set:{text,done:false,pos:top(),at:Date.now()}}]);
+}
+function melon(id){
+  if(tapped===id)return;tapped=id;setTimeout(()=>{if(tapped===id)tapped=''},400); // a double tap counts once, or it would check off and put back
+  const x=rows().find(r=>r.id===id);if(!x)return;
+  if(x.done){S.change([{c:'todo',id,up:{done:false}}]).then(ok=>ok&&toast('Back on the list.'));return}
+  ripe.add(id);
+  S.change([{c:'todo',id,up:{done:true,doneOn:day(),doneAt:Date.now()}}]);
+}
+const unsaved={}; // new words that could not be saved: they are in the box again the next time it opens
+function edit(id){
+  const x=rows().find(r=>r.id===id);if(!x)return;const t=unsaved[id]??x.text;delete unsaved[id];
+  show('Change this job',`<h2 tabindex="-1" autofocus>Change this job</h2><form id="editform" data-id="${esc(id)}" data-was="${esc(x.text)}"><label class="f">What needs doing<input id="edittext" maxlength="140" autocomplete="off" enterkeyhint="done" required value="${esc(t)}"></label>
+  <div class="row"><button class="go">Save</button>${x.done?'':'<button type="button" id="totop">Move to the top</button>'}<button type="button" id="rm">Delete</button><button type="button" data-close>Close</button></div></form>`);
+}
+/* Words that could not be added come back into the box, one after another, and a line under it names those still waiting.
+   This phone remembers all of them, and what is half typed, in case the page is closed. */
+const back=[],keep=()=>{mem.set('typed',$('#what').value||null);mem.set('back',back.length?back:null);$('#more').hidden=!back.length;$('#more').textContent='Not added yet: '+back.join(', ')};
+const notSaved=(id,t)=>{if(S.get('todo',id))unsaved[id]=t;else{back.push(t);refill()}}; // new words for a job that is gone go to the add box
+const refill=()=>{const i=$('#what');if(!i.value&&back.length)i.value=back.shift();keep()};
+document.addEventListener('input',ev=>{if(ev.target.id==='what')keep()});
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();
+  if(ev.target.id==='add'){
+    const i=$('#what'),t=i.value.trim();if(!t)return refill();
+    i.value='';i.focus();add(t).then(ok=>{if(!ok)back.push(t);refill()});refill();
+  }else if(ev.target.id==='editform'){
+    const{id,was}=ev.target.dataset,t=$('#edittext').value.trim();if(!t)return;close();
+    if(t!==was)S.change([{c:'todo',id,up:{text:t}}]).then(ok=>{if(!ok)notSaved(id,t)});
+  }
+});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const id=$('#editform')?.dataset.id;
+  if(b.dataset.melon)melon(b.dataset.melon);
+  else if(b.dataset.edit)edit(b.dataset.edit);
+  else if(b.id==='totop'){ // new words in the box are saved with it
+    const t=$('#edittext').value.trim(),text=t&&t!==$('#editform').dataset.was?{text:t}:null;close();
+    S.change([{c:'todo',id,up:{pos:top(),...text}}]).then(ok=>{if(!ok&&text)notSaved(id,t)});
+  }
+  else if(b.id==='rm'){
+    const x=rows().find(r=>r.id===id);close();if(!x)return;
+    S.change([{c:'todo',id,del:true}]).then(ok=>ok&&toast('Deleted.',()=>S.change([{c:'todo',id,set:bare(x)}])));
+  }else if(b.id==='clear'){
+    const old=rows().filter(x=>x.done);
+    S.change(old.map(x=>({c:'todo',id:x.id,del:true}))).then(ok=>ok&&toast('Cleared.',()=>S.change(old.map(x=>({c:'todo',id:x.id,set:bare(x)})))));
+  }
+});
+$('#old').addEventListener('toggle',shift); // or a double tap on Done would open it and close it again
+window.claude?.hot?.snapshot?.(()=>({typed:$('#what').value,back}));
+const start=d=>{const t=d?.typed||mem.get('typed');if(t&&!$('#what').value)$('#what').value=String(t);back.push(...d?.back||mem.get('back')||[]);refill();draw();S.open()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

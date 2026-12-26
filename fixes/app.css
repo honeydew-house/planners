@@ -1,0 +1,35 @@
+/* The look shared by the newer family pages. Colours, letters and shapes are those of the meal planner and the home upkeep planner.
+   A page sets --sky (the navy of its own painting) and --tabs (how many tabs it has) in a style of its own. */
+:root{color-scheme:light dark;--bg:light-dark(#fff3f0,#101a33);--card:light-dark(#fff,#1a2747);--ink:light-dark(#1b2447,#f3ecea);--soft:light-dark(#5a6280,#b3bad2);--line:light-dark(#ecd3cd,#33426b);--navy:#0b1b52;--red:light-dark(#c23a2b,#ff8d7c);--redbg:light-dark(#c23a2b,#b5382a);--warn:light-dark(#ffe3a8,#4d3b12);--good:light-dark(#2c6b3c,#8fd19e);--sky:#011855;--tabs:3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+header{background:var(--sky);height:clamp(130px,22vw,220px);position:relative;overflow:hidden;display:grid;place-items:center}
+header i{position:absolute;inset:0 auto 0 0;width:min(27%,338px);-webkit-mask:linear-gradient(90deg,#000 72%,#0000);mask:linear-gradient(90deg,#000 72%,#0000);background:url(header.jpg?v=9aa4bbc6) left center/auto 100% no-repeat}
+header i+i{left:auto;right:0;transform:scaleX(-1)}
+h1,h2{font-family:Rye,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{position:relative;color:#fff3d6;font-size:clamp(28px,5.4vw,52px);text-align:center;max-width:46vw;overflow-wrap:normal;text-shadow:0 0 14px var(--sky),0 0 26px var(--sky),0 2px 4px var(--sky)}
+h2{font-size:26px}h3{margin:0;font-size:18px;font-weight:600;line-height:1.25}h2:focus,main:focus{outline:none}
+p{margin:0}
+nav{position:sticky;top:0;z-index:3;background:var(--navy);display:grid;grid-template-columns:repeat(var(--tabs),minmax(0,1fr))}
+nav a{color:#fff;text-decoration:none;text-align:center;padding:12px 2px;min-height:48px;font-weight:500;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:#f0a9a3;background:#1c2f70}nav a:focus-visible{outline-offset:-4px}
+main{max-width:1160px;margin:auto;padding:20px 16px 90px}main a{color:inherit;text-underline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+button,.btn{font:inherit;font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.go,main a.go{background:var(--redbg);border-color:var(--redbg);color:#fff}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #4b8fe0;outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}::placeholder{color:var(--soft);opacity:1}
+label.f{display:grid;gap:4px;font-weight:500}.soft{color:var(--soft)}.sm{font-size:14px}
+.note{background:var(--warn);border-radius:12px;padding:10px 14px}
+.sec{margin-top:26px;scroll-margin-top:64px}.sec h3{border-bottom:2px solid var(--line);padding-bottom:6px}
+ul,ol{padding-left:1.4em;margin:8px 0 0}li{padding:4px 0}
+details{margin-top:18px}summary{cursor:pointer;padding:10px 0;min-height:44px;font-weight:600;width:max-content;max-width:100%}
+.tag{display:inline-block;border-radius:8px;padding:0 8px;background:var(--line);color:var(--ink);font-size:13px;line-height:1.6}
+dialog{width:min(560px,100vw - 20px);max-height:88dvh;overflow-y:auto;border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:18px}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px;margin-top:14px}
+#wait{position:fixed;inset:auto 0 0 0;z-index:8;background:var(--warn);color:var(--ink);text-align:center;padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-weight:500}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6f82c4;border-radius:14px;padding:8px 10px 8px 18px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;z-index:9;width:max-content;max-width:94vw}
+body:has(#wait:not([hidden])) #toast{bottom:76px}
