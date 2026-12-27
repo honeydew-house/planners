@@ -32,6 +32,7 @@ nav a[aria-current]{border-color:#f0a9a3;background:#1c2f70}
 nav a:focus-visible{outline-offset:-4px}
 main{max-width:1160px;margin:auto;padding:20px 16px 90px}
 main a{color:inherit;text-underline-offset:3px}
+main a[href="tel:911"]{pointer-events:none;text-decoration:none} /* (an iPhone can turn the 911 under "Handy numbers" into a link of its own, and one tap on it could call at once) */
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
 button,.btn{font:inherit;font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .go,main a.go{background:var(--redbg);border-color:var(--redbg);color:#fff}

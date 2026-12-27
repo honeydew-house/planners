@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-5svv+rmsFNXK0k1E2Oy+eRAUVTQbM95fhnId8WbH1H8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ 'sha256-gx0Fq7a1OP+tkfJMh09LRaQ5fTg9TMKeG0A1FxsCMbo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Household Problem Solver</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -55,6 +55,8 @@ main{max-width:932px}main p,main li{max-width:70ch}main>h2{margin-top:6px}h2{tex
 .steps input:checked{background:#2c6b3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5 9-11'/%3E%3C/svg%3E") center/21px no-repeat;border-color:#2c6b3c}
 .steps input:checked+span{color:var(--soft)}.steps input:checked+span b{text-decoration:line-through;text-decoration-thickness:1.5px}
 .big{font-size:18px}.big b{font-size:20px}.big input{width:36px;height:36px;min-height:36px}
+#dlg:has(#sure){margin-bottom:24px}#dlg:has(#sure.up){margin:24px auto auto}#sure p{margin-top:8px;text-wrap:balance}#sure button{width:100%;margin-top:16px}#sure.two{display:flex;flex-direction:column}#sure.two a{order:1;margin-top:16px}#sure.bare p{display:none}main a[href="tel:911"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} /* (a long press asks too: the iPhone's own menu would offer the call) */
+a[href="tel:911"]:not(.btn){pointer-events:none;color:inherit;text-decoration:none} /* (an iPhone can turn the number in a sentence into a link of its own. Only the big red buttons start a call) */
 #s-steps h3{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px}h3 small{font-weight:500;font-size:14px;color:var(--soft);align-self:center}
 .acts>*,.call{text-wrap:balance;line-height:1.3}.acts .go,.acts:has(.go)>:last-child:nth-child(even),.acts:not(:has(.go))>:last-child:nth-child(odd){grid-column:1/-1}.acts .go{min-height:52px;font-size:17px}.call{display:flex;text-align:center;min-height:64px;font-size:20px;font-weight:600;margin-top:12px;border-radius:16px}
 .need{display:grid;gap:18px 36px;margin-top:12px}@media(min-width:700px){.need{grid-template-columns:2fr 3fr}}.need h4{margin:0;font-weight:600}
@@ -281,7 +283,7 @@ async function solve(id=''){
   }catch(e){why=e?.code==='cancelled'?'':Object.hasOwn(TROUBLE,e?.code)?TROUBLE[e.code]:TROUBLE.other}
   if(job!==me)return; // it was stopped
   job=null;
-  const still=at()===page&&(id?typed(box):ui.text).trim()===said; // nobody is pulled away from another page, or from a second problem
+  const still=!$('#dlg').open&&at()===page&&(id?typed(box):ui.text).trim()===said; // nobody is pulled away from another page, from a second problem, or from a box that is open (it can be the one for 911)
   if(!t){trouble=why&&{id,why};if(why&&at()!==page)tell(why);shift();draw();if(at()===page&&!document.activeElement.matches('input,textarea'))main.querySelector('p[role=alert]')?.scrollIntoView({block:'nearest'});return}
   const was=id&&stored(id),to=was?id:newId('w'),marks=(o,to)=>Object.fromEntries(Object.keys(o||{}).filter(k=>/^s\d+$/.test(k)&&o[k]===true).map(k=>[k,to])); // (one that was deleted in the meantime comes back as a new one)
   ui.unsaved[to]=was?{...ui.unsaved[id],problem,t,...marks(was,false)}:{...BLANK,problem,where,t,on:day(),at:Date.now(),...pics.length&&{photos:pics.length}};
@@ -429,7 +431,7 @@ function writeup(x,acts,after=''){
   const steps=sec('steps',(hot?'Do this now':t.verdict==='call_pro'?'What you can safely do now':'The fix, in order')+` <small ${n?'':'style="visibility:hidden"'}>${n} of ${t.steps.length} done</small>`, // (its place is kept free, or the first check would push the steps down)
     t.steps.length?`<ol class="steps${hot?' big':''}">${t.steps.map((s,i)=>`<li><label><input type="checkbox" data-step="${i}" ${checked(x,i)?'checked':''}><span><b>${i+1}.\u00a0${say(s.title)}</b>${dial(s.detail)}</span></label></li>`).join('')}</ol>`:'');
   const need=sec('need','What you need',t.tools.length||t.materials.length?`<div class="need">${t.tools.length?`<div><h4>Tools</h4>${ul(t.tools)}</div>`:''}${t.materials.length?`<div><h4>Shopping list</h4><ul class="buy">${t.materials.map(m=>`<li><span>${esc(m.item)}</span><span>${esc(m.cost)}</span></li>`).join('')}</ul></div>`:''}</div>`:'');
-  const pro=sec('stop',help?'When to call for help':'Stop and call a pro if',ul(t.call_pro_if)+(help?'<a class="btn" href="tel:911" style="margin-top:12px">Call 911</a>':who?`<p style="margin-top:8px">Who to call: <b style="font-weight:600">${who}</b></p>`:''));
+  const pro=sec('stop',help?'When to call for help':'Stop and call a pro if',ul(t.call_pro_if)+(help?'<a class="btn go call" href="tel:911">Call 911</a>':who?`<p style="margin-top:8px">Who to call: <b style="font-weight:600">${who}</b></p>`:''));
   const keys=t.facts||[],known=hot?keys.filter(k=>/^(water|power)$/.test(k)&&now('fact-'+k)&&touched.get(k)!==false):[],know=goodToKnow(keys.filter(k=>!known.includes(k))),again=sec('again','So it does not happen again',t.prevent?`<p style="margin-top:8px">${dial(t.prevent)}</p>`:'');
   const src=(FIXES.find(f=>f.id===(x.f?.id||x.o?.from))?.sources||[]).filter(s=>/^https:\/\//.test(s.url)),from=src.length?`<details id="from" class="sm"><summary>Where this comes from</summary><ul>${src.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join('')}</ul></details>`:'';
   const calls=(t.call||[]).map(c=>`<a class="btn go call" href="tel:${esc(c.tel.replace(/[^+\d*#,]/g,''))}">${esc(c.label)}</a>`).join('');
@@ -607,6 +609,34 @@ document.addEventListener('click',ev=>{
   if(a){if(a.hash!==location.hash)fresh=!('back'in a.dataset);if(a.hash==='#'+at())scrollTo(0,0)} // the link back works like the phone's own Back
   if(b)DO[b.dataset.do](b,!ev.detail); // (no detail: it came from the keyboard)
 });
+/* Every "Call 911" asks first, also after a long press, so that a pocket does not call. This box has to be enough by itself: after its red button Android only shows
+   the number and waits, but an iPhone may call at once (for 911 it can leave out its usual question). The buttons are real links all the same: should the box ever fail
+   to open, they still reach the phone.
+   A pocket presses the same place again and again, so the red button comes up away from the finger, wherever the screen is high enough. A frightened person does so too, so
+   presses that follow quickly on the same place do not close the box. And it closes when the screen is locked or another app is in front, or when nobody touches it for
+   20 seconds, so it does not lie there for long, waiting for one more tap */
+let late911=0,from911={},held911=false,down911=0; // from911: where the finger was, and when it was last there. held911: that was a long press, and the finger is still down. down911: when it came down on a button
+const wait911=()=>{clearTimeout(late911);if($('#sure'))late911=setTimeout(()=>{if($('#sure'))close()},20000)};
+const ask911=ev=>{
+  const a=ev.target.closest('a[href="tel:911"]');if(!a||a.closest('#dlg'))return;
+  show('Call 911?','<div id="sure"><h2 tabindex="-1" autofocus>Call 911?</h2><p>Nothing has been dialled yet. The red button calls 911. If your phone shows the number first, press call there.</p><a class="btn go call" href="tel:911">Yes, call 911</a><button data-close>No, don\'t call</button></div>');
+  ev.preventDefault();wait911();held911=ev.type==='contextmenu';from911={x:ev.clientX,y:ev.clientY,t:performance.now()};
+  // At the bottom of the screen, at the top, or with the two buttons the other way round, and in a low window without the words: the first way that keeps the red one
+  // 80 points from the finger, or else the best one. (It is brought into view first: the box can be higher than the screen, and someone may have zoomed in)
+  const place=w=>{$('#sure').className=w;$('#dlg').scrollTop=0;const a=$('#sure a');a.scrollIntoView({block:'nearest'});const r=a.getBoundingClientRect();return Math.max(r.top-ev.clientY,ev.clientY-r.bottom)};
+  let best=-1e4,way='';for(const w of['','up','two','two up','bare','bare up','bare two','bare two up']){const far=best<80?place(w):0;if(far>best){best=far;way=w}}
+  place(way);
+};
+document.addEventListener('click',ev=>{
+  const f=from911,no=ev.target.closest('#sure [data-close]');if(!ev.detail||!$('#sure')||ev.target.id!=='dlg'&&!no||performance.now()-f.t>1500||Math.hypot(ev.clientX-f.x,ev.clientY-f.y)>60)return;
+  if(!no)f.t=performance.now();ev.stopImmediatePropagation(); // (on a phone held sideways "No" can come under the finger. A moment later it is a real no)
+},true);
+document.addEventListener('click',ask911);document.addEventListener('contextmenu',ask911);document.addEventListener('pointerdown',ev=>{held911=false;wait911();down911=ev.target.closest('main a[href="tel:911"]')?performance.now():0});
+document.addEventListener('pointerup',ev=>{
+  if(held911){held911=false;shift()} // letting go is not a tap on what has come up under the finger
+  else if(down911&&performance.now()-down911>700&&!$('#dlg').open)ask911(ev); // an iPhone makes no tap of a long press, and nothing of its own either
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#sure'))close()});
 document.addEventListener('input',ev=>{
   const e=ev.target,k=e.id;
   if(k==='wrong')setText(e.value);
