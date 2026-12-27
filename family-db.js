@@ -122,8 +122,9 @@ async function out(p,v,was){
   watchOut();let done=false,told=false; // told: the page has been told that it is saved
   const sent=p.then(()=>{done=true},e=>{
     done=true;const gone=e?.code==='not-found';if(e?.code==='permission-denied')refused();
-    // (what was only checked off or moved here, and deleted there, needs no words, nor do the servings of a dinner that is gone)
-    if(told&&!(gone&&(v?.done===true||Object.keys(v||{}).every(k=>k==='pos'||k==='listed'||k==='serves'))))Promise.resolve(was).then(w=>wasLost(v,gone,w));
+    // (what was only checked off or moved here, and deleted there, needs no words. Nor does a row that gets less (q) because a dinner has left the week,
+    // nor the servings of a dinner that is gone)
+    if(told&&!(gone&&(v?.done===true||v&&'q'in v||Object.keys(v||{}).every(k=>['pos','listed','sent','again','serves'].includes(k)))))Promise.resolve(was).then(w=>wasLost(v,gone,w));
     throw code(e)});
   if(!kept)return sent;
   sent.catch(()=>{});
